@@ -8,6 +8,8 @@ let
   prisma = lib.getExe pkgs.prisma_6;
   schema = "${cfg.package}/prisma/schema.prisma";
   dbUser = "penultimate_guitar";
+  localDatabase = lib.optional cfg.postgresql.enable "postgresql.target";
+  appDependencies = if cfg.migrations.enable then [ "penultimate-guitar-migrate.service" ] else localDatabase;
 in {
   options.services.penultimate-guitar = {
     enable = lib.mkEnableOption "penultimate-guitar Next.js service";
@@ -36,14 +38,25 @@ in {
       type = lib.types.path;
       description = ''
         Path to a file containing secrets as environment variables.
-        Must be readable by the service user and NOT stored in the Nix store.
-        Required vars: DATABASE_URL, NEXTAUTH_SECRET, NEXTAUTH_URL,
-        SPOTIFY_CLIENT_ID, SPOTIFY_CLIENT_SECRET.
+        Keep this outside the Nix store. Systemd reads it for both the app
+        and migrations. Set DATABASE_URL and, for Spotify integration,
+        SPOTIFY_CLIENT_ID and SPOTIFY_CLIENT_SECRET.
       '';
     };
 
     postgresql = {
       enable = lib.mkEnableOption "local PostgreSQL instance managed by this module";
+    };
+
+    migrations.enable = lib.mkOption {
+      type = lib.types.bool;
+      default = cfg.postgresql.enable;
+      defaultText = lib.literalExpression "config.services.penultimate-guitar.postgresql.enable";
+      description = ''
+        Apply pending Prisma migrations using DATABASE_URL before starting
+        the app. A failed migration blocks startup. Enable this explicitly
+        for a separately managed database only after reviewing its history.
+      '';
     };
   };
 
@@ -57,19 +70,19 @@ in {
       }];
     };
 
-    systemd.services.penultimate-guitar-migrate = lib.mkIf cfg.postgresql.enable {
+    systemd.services.penultimate-guitar-migrate = lib.mkIf cfg.migrations.enable {
       description = "penultimate-guitar Prisma migrations";
-      wantedBy = [ "multi-user.target" ];
-      # Wait for ensureDatabases and ensureUsers, not just the server.
-      after = [ "postgresql.target" ];
-      requires = [ "postgresql.target" ];
-      before = [ "penultimate-guitar.service" ];
+      # The app pulls this in. Recheck on an app restart, not on unrelated switches.
+      partOf = [ "penultimate-guitar.service" ];
+      wants = lib.optional (!cfg.postgresql.enable) "network-online.target";
+      after = localDatabase ++ lib.optional (!cfg.postgresql.enable) "network-online.target";
+      requires = localDatabase;
 
       serviceConfig = {
         Type = "oneshot";
         RemainAfterExit = true;
         EnvironmentFile = cfg.environmentFile;
-        User = dbUser;
+        User = lib.mkIf cfg.postgresql.enable dbUser;
         ExecStartPre = "${prisma} db execute --schema=${schema} --file=${./check-edge-auth.sql}";
         ExecStart = "${prisma} migrate deploy --schema=${schema}";
         WorkingDirectory = cfg.package;
@@ -83,9 +96,8 @@ in {
     systemd.services.penultimate-guitar = {
       description = "penultimate-guitar Next.js app";
       wantedBy = [ "multi-user.target" ];
-      after = [ "network.target" ]
-        ++ lib.optionals cfg.postgresql.enable [ "penultimate-guitar-migrate.service" ];
-      requires = lib.optionals cfg.postgresql.enable [ "penultimate-guitar-migrate.service" ];
+      after = [ "network.target" ] ++ appDependencies;
+      requires = appDependencies;
 
       environment = {
         PORT = toString cfg.port;

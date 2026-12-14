@@ -30,9 +30,20 @@ the Nix store). Both services use PostgreSQL peer authentication over the socket
 DATABASE_URL=postgresql://penultimate_guitar@localhost/penultimate_guitar?host=/run/postgresql
 ```
 
-The app waits for `penultimate-guitar-migrate.service` to apply pending migrations.
-With `postgresql.enable = false` (the default), provide your own `DATABASE_URL`
-and manage the database and migrations yourself.
+`migrations.enable` defaults to `postgresql.enable`. With both off (the default),
+you manage the database and migrations yourself. To apply migrations to an
+existing database without provisioning PostgreSQL, set:
+
+```nix
+services.penultimate-guitar.migrations.enable = true;
+```
+
+The migration service uses the app's `DATABASE_URL`. It runs `prisma migrate deploy`
+before startup and on app restarts. Failure blocks startup; it does not roll back
+SQL. Before enabling it, check the migration history, back up the database and
+review pending SQL. The database role needs permission to apply the migrations.
+If another local service prepares the database or credentials, add it to `after`
+and `requires` on `systemd.services.penultimate-guitar-migrate`.
 
 Keep the app behind a trusted reverse proxy that strips any incoming `X-Auth-User`
 and sets it only for authenticated users. The app trusts this header for identity.
