@@ -11,6 +11,36 @@ pnpm install
 pnpm dev
 ```
 
-## Deployment
+## NixOS deployment
 
-Migrations are run in GitHub actions on the `main` branch. Rest of the deployment is handled by Vercel.
+Import the flake's `nixosModules.default` and set:
+
+```nix
+services.penultimate-guitar = {
+  enable = true;
+  environmentFile = "/etc/penultimate.env";
+  postgresql.enable = true;
+};
+```
+
+For the managed local database, put this line in the environment file (outside
+the Nix store). Both services use PostgreSQL peer authentication over the socket:
+
+```dotenv
+DATABASE_URL=postgresql://penultimate_guitar@localhost/penultimate_guitar?host=/run/postgresql
+```
+
+The app waits for `penultimate-guitar-migrate.service` to apply pending migrations.
+With `postgresql.enable = false` (the default), provide your own `DATABASE_URL`
+and manage the database and migrations yourself.
+
+Keep the app behind a trusted reverse proxy that strips any incoming `X-Auth-User`
+and sets it only for authenticated users. The app trusts this header for identity.
+
+**Upgrading from Spotify login:** the historical edge-auth cutover deletes
+unmapped users, their folders and saved tabs. Automatic migration stops on a
+populated pre-cutover database. Back it up and review the [account mapping](prisma/migrations/20260827100000_stage1_add_edge_identity_columns/migration.sql)
+and [deletion](prisma/migrations/20260827100001_stage2_cutover_to_edge_auth/migration.sql)
+before completing that upgrade manually.
+
+Run the NixOS integration test with `nix build .#checks.x86_64-linux.migrations`.

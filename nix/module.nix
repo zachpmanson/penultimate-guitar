@@ -5,6 +5,9 @@ let
   sourceInfo = self.sourceInfo or {};
   rev = sourceInfo.shortRev or "";
   buildTime = toString (sourceInfo.lastModified or 0);
+  prisma = lib.getExe pkgs.prisma_6;
+  schema = "${cfg.package}/prisma/schema.prisma";
+  dbUser = "penultimate_guitar";
 in {
   options.services.penultimate-guitar = {
     enable = lib.mkEnableOption "penultimate-guitar Next.js service";
@@ -47,9 +50,9 @@ in {
   config = lib.mkIf cfg.enable {
     services.postgresql = lib.mkIf cfg.postgresql.enable {
       enable = true;
-      ensureDatabases = [ "penultimate_guitar" ];
+      ensureDatabases = [ dbUser ];
       ensureUsers = [{
-        name = "penultimate_guitar";
+        name = dbUser;
         ensureDBOwnership = true;
       }];
     };
@@ -57,15 +60,18 @@ in {
     systemd.services.penultimate-guitar-migrate = lib.mkIf cfg.postgresql.enable {
       description = "penultimate-guitar Prisma migrations";
       wantedBy = [ "multi-user.target" ];
-      after = [ "postgresql.service" ];
-      requires = [ "postgresql.service" ];
+      # Wait for ensureDatabases and ensureUsers, not just the server.
+      after = [ "postgresql.target" ];
+      requires = [ "postgresql.target" ];
       before = [ "penultimate-guitar.service" ];
 
       serviceConfig = {
         Type = "oneshot";
         RemainAfterExit = true;
         EnvironmentFile = cfg.environmentFile;
-        ExecStart = "${pkgs.nodejs_22}/bin/node ${cfg.package}/node_modules/.bin/prisma migrate deploy --schema=${cfg.package}/prisma/schema.prisma";
+        User = dbUser;
+        ExecStartPre = "${prisma} db execute --schema=${schema} --file=${./check-edge-auth.sql}";
+        ExecStart = "${prisma} migrate deploy --schema=${schema}";
         WorkingDirectory = cfg.package;
         DynamicUser = true;
         PrivateTmp = true;
@@ -93,6 +99,8 @@ in {
       };
 
       serviceConfig = {
+        # Both units must match the managed role for local peer authentication.
+        User = lib.mkIf cfg.postgresql.enable dbUser;
         ExecStart = "${pkgs.nodejs_22}/bin/node ${cfg.package}/server.js";
         WorkingDirectory = cfg.package;
         EnvironmentFile = cfg.environmentFile;
