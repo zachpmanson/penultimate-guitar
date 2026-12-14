@@ -11,6 +11,9 @@
       let pkgs = nixpkgs.legacyPackages.${system};
       in {
         packages.default = pkgs.callPackage ./nix/package.nix {};
+        checks = nixpkgs.lib.optionalAttrs pkgs.stdenv.isLinux {
+          migrations = pkgs.testers.runNixOSTest (import ./nix/migrations-test.nix self);
+        };
 
         devShells.default = pkgs.mkShell {
           packages = [ pkgs.nodejs_22 pkgs.pnpm pkgs.prisma-engines_6 ];

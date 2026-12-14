@@ -54,5 +54,7 @@ pkgs.stdenv.mkDerivation {
     cp -r .next/standalone/. $out/
     cp -r .next/static $out/.next/static
     cp -r public $out/public
+    # Next traces the generated client, not the inputs to prisma migrate deploy.
+    cp -r prisma $out/
   '';
 }
