@@ -8,6 +8,7 @@ export const TAB_TYPES = ["chords", "tabs", "ukulele", "bass", "drums", "all"] a
 export type SearchTabType = "chords" | "tabs" | "ukulele" | "bass" | "drums" | "all";
 
 export type Mode = "default" | "guitalele";
+export type Accidentals = "sharp" | "flat";
 
 export type TabDto = {
   rating: number;

@@ -2,30 +2,26 @@ import { useConfigStore } from "@/state/config";
 import { TransposedChord } from "@/types/tab";
 import { useMemo, useState } from "react";
 
-/**
- * For chords that shouldn't exist but somehow do
- */
-const GODS_MISTAKES = ["H"];
-
-const KEY_MAP: { [key: string]: string } = {
-  A: "A",
-  "A#": "Bb",
-  Bb: "Bb",
-  B: "B",
-  H: "B", // exists in some German songs, see tab/1684995
-  C: "C",
-  "C#": "C#",
-  Db: "C#",
-  D: "D",
-  "D#": "Eb",
-  E: "E",
-  F: "F",
-  "F#": "F#",
-  Gb: "F#",
-  G: "G",
-  "G#": "Ab",
-  Ab: "Ab",
+const NATURALS: { [key: string]: number } = {
+  C: 0,
+  D: 2,
+  E: 4,
+  F: 5,
+  G: 7,
+  A: 9,
+  B: 11,
+  H: 11, // exists in some German songs, see tab/1684995
 };
+
+const SHARP_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+const FLAT_NAMES = ["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"];
+
+function pitchClass(note: string): number | undefined {
+  const match = note.match(/^([A-H])([#b]?)$/);
+  if (!match) return undefined;
+  const offset = match[2] === "#" ? 1 : match[2] === "b" ? -1 : 0;
+  return (NATURALS[match[1]] + offset + 12) % 12;
+}
 
 const instrument = {
   strings: 6,
@@ -38,7 +34,7 @@ const instrument = {
 };
 
 export default function useChords(plainTab: string, transposition: number = 0) {
-  const { guitarChords: chordsDB } = useConfigStore();
+  const { guitarChords: chordsDB, accidentals } = useConfigStore();
   let keys = chordsDB?.keys;
 
   const allChords = useMemo(() => {
@@ -49,103 +45,34 @@ export default function useChords(plainTab: string, transposition: number = 0) {
     return [...new Set(allChords?.map((c) => c.replace("[ch]", "").replace("[/ch]", "")))];
   }, [allChords]);
 
-  function transposeChord(chord: string, transposition: number): TransposedChord {
-    let matches = chord.match(/^[A-Z][#b]?/);
-    let key = matches ? matches[0] : "N/A";
-    let suffix = chord.replace(/^[A-Z][#b]?/g, "");
-
-    let transposedKey = key;
-
-    // tranpose the key
-    if (keys && transposition !== 0 && chord !== "N.C.") {
-      key = KEY_MAP[key];
-      if (transposition < 0) {
-        transposition = keys.length - (Math.abs(transposition) % keys.length);
-      }
-      let keyIndex = keys.findIndex((i) => i === key);
-      transposedKey = keys[(keyIndex + transposition) % keys.length];
-    }
-
-    let [simpleSuffix, bassNote] = suffix.split("/");
-    let transposedBassNote = bassNote;
-
-    // if transpose the bass note
-    if (keys && bassNote && transposition !== 0) {
-      bassNote = KEY_MAP[bassNote];
-
-      let bassIndex = keys.findIndex((i) => i === bassNote);
-      transposedBassNote = keys[(bassIndex + transposition) % keys.length];
-    }
-
-    let chordSuffix = chordsDB?.suffixes ? getSuffix(simpleSuffix, chordsDB?.suffixes) : "major";
-
-    if (GODS_MISTAKES.includes(transposedKey)) {
-      transposedKey = KEY_MAP[transposedKey];
-    }
-    let chordsDBConvertedKey = KEY_MAP[transposedKey] ?? transposedKey;
-
-    const fullTransposedChord = `${transposedKey}${simpleSuffix}${
-      bassNote?.length > 0 ? `/${transposedBassNote}` : ""
-    }`;
-    return {
-      fullChord: fullTransposedChord,
-      chordDbChord: chordsDBConvertedKey.replace("#", "sharp"),
-      simpleSuffix: simpleSuffix, // TODO check if needed
-      fullSuffix: chordSuffix,
-      key: transposedKey,
-    };
-  }
-
   const transposedChords = useMemo(() => {
-    function transposeChord(chord: string, transposition: number): TransposedChord {
-      let matches = chord.match(/^[A-Z][#b]?/);
-      let key = matches ? matches[0] : "N/A";
-      let suffix = chord.replace(/^[A-Z][#b]?/g, "");
+    const names = accidentals === "flat" ? FLAT_NAMES : SHARP_NAMES;
+    const shift = (pc: number) => (((pc + transposition) % 12) + 12) % 12;
 
-      let transposedKey = key;
+    function transposeChord(chord: string): TransposedChord {
+      const matches = chord.match(/^[A-Z][#b]?/);
+      const key = matches ? matches[0] : "N/A";
+      const [simpleSuffix, bassNote] = chord.replace(/^[A-Z][#b]?/g, "").split("/");
 
-      // tranpose the key
-      if (keys && transposition !== 0 && chord !== "N.C.") {
-        key = KEY_MAP[key];
-        if (transposition < 0) {
-          transposition = keys.length - (Math.abs(transposition) % keys.length);
-        }
-        let keyIndex = keys.findIndex((i) => i === key);
-        transposedKey = keys[(keyIndex + transposition) % keys.length];
-      }
+      const keyPc = pitchClass(key);
+      const transposedKey = keyPc === undefined ? key : names[shift(keyPc)];
+      const bassPc = bassNote ? pitchClass(bassNote) : undefined;
+      const transposedBassNote = bassPc === undefined ? bassNote : names[shift(bassPc)];
 
-      let [simpleSuffix, bassNote] = suffix.split("/");
-      let transposedBassNote = bassNote;
+      const chordSuffix = chordsDB?.suffixes ? getSuffix(simpleSuffix, chordsDB?.suffixes) : "major";
+      const chordsDBKey = keyPc === undefined ? key : keys?.[shift(keyPc)] ?? SHARP_NAMES[shift(keyPc)];
 
-      // if transpose the bass note
-      if (keys && bassNote && transposition !== 0) {
-        bassNote = KEY_MAP[bassNote];
-
-        let bassIndex = keys.findIndex((i) => i === bassNote);
-        transposedBassNote = keys[(bassIndex + transposition) % keys.length];
-      }
-
-      let chordSuffix = chordsDB?.suffixes ? getSuffix(simpleSuffix, chordsDB?.suffixes) : "major";
-
-      if (GODS_MISTAKES.includes(transposedKey)) {
-        transposedKey = KEY_MAP[transposedKey];
-      }
-      let chordsDBConvertedKey = KEY_MAP[transposedKey] ?? transposedKey;
-
-      const fullTransposedChord = `${transposedKey}${simpleSuffix}${
-        bassNote?.length > 0 ? `/${transposedBassNote}` : ""
-      }`;
       return {
-        fullChord: fullTransposedChord,
-        chordDbChord: chordsDBConvertedKey.replace("#", "sharp"),
+        fullChord: `${transposedKey}${simpleSuffix}${bassNote?.length > 0 ? `/${transposedBassNote}` : ""}`,
+        chordDbChord: chordsDBKey.replace("#", "sharp"),
         simpleSuffix: simpleSuffix, // TODO check if needed
         fullSuffix: chordSuffix,
         key: transposedKey,
       };
     }
 
-    return Object.fromEntries(chords.map((chord) => [chord, transposeChord(chord, transposition)]));
-  }, [chords, transposition, chordsDB?.suffixes, keys]);
+    return Object.fromEntries(chords.map((chord) => [chord, transposeChord(chord)]));
+  }, [chords, transposition, accidentals, chordsDB?.suffixes, keys]);
 
   return {
     chords: chords,

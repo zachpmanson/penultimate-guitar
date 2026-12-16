@@ -1,5 +1,5 @@
 import { ChordDB } from "@/models/chorddb.models";
-import { Mode } from "@/models/models";
+import { Accidentals, Mode } from "@/models/models";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { SavedTabsSort } from "@/utils/sort";
@@ -9,6 +9,7 @@ type ConfigState = {
   guitarChords?: ChordDB.GuitarChords;
   debugMode: boolean;
   savedTabsSort: SavedTabsSort;
+  accidentals: Accidentals;
 };
 
 type ConfigActions = {
@@ -16,6 +17,7 @@ type ConfigActions = {
   setGuitarChords: (chords: ChordDB.GuitarChords) => void;
   setDebugMode: (debugMode: boolean) => void;
   setSavedTabsSort: (savedTabsSort: SavedTabsSort) => void;
+  setAccidentals: (accidentals: Accidentals) => void;
 };
 
 export const useConfigStore = create<ConfigState & ConfigActions>()(
@@ -30,6 +32,8 @@ export const useConfigStore = create<ConfigState & ConfigActions>()(
       setDebugMode: (debugMode: boolean) => set(() => ({ debugMode })),
       savedTabsSort: "name",
       setSavedTabsSort: (savedTabsSort: SavedTabsSort) => set(() => ({ savedTabsSort })),
+      accidentals: "sharp",
+      setAccidentals: (accidentals: Accidentals) => set(() => ({ accidentals })),
     }),
     {
       name: "config-storage", // name of the item in the storage (must be unique)

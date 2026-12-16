@@ -31,7 +31,7 @@ export default function TabBase({ tabDetails }: { tabDetails: TabDto }) {
   const element = useRef<HTMLDivElement>(null);
   const { scrollSpeed, changeScrolling, setScrollSpeed, isTouching } = useAutoscroll(element);
 
-  const { mode, setMode } = useConfigStore();
+  const { mode, setMode, accidentals, setAccidentals } = useConfigStore();
   const [fontSize, setFontSize] = useState(12);
   const [tranposition, setTranposition] = useState(mode === "guitalele" ? -5 : 0);
   const oldScrollSpeed = useRef(1);
@@ -164,6 +164,14 @@ export default function TabBase({ tabDetails }: { tabDetails: TabDto }) {
                 Disable <span className={GuitaleleStyle}>Guitalele Mode</span>
               </span>
             )}
+          </button>,
+          <button
+            onClick={() => setAccidentals(accidentals === "sharp" ? "flat" : "sharp")}
+            className={
+              "hover:bg-blue-700 hover:text-white text-gray-900 dark:text-gray-200 group flex w-full items-center rounded-md px-2 py-2 text-sm"
+            }
+          >
+            {accidentals === "sharp" ? "Show flats (♭)" : "Show sharps (♯)"}
           </button>,
           <button
             onClick={() => print()}
