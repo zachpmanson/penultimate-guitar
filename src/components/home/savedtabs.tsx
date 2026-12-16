@@ -3,18 +3,29 @@ import { BookmarkIcon } from "@heroicons/react/24/outline";
 import TabLink from "./tablink";
 import { Load } from "../loadingspinner";
 import FolderPanel from "./folderpanel";
-import { sortByName } from "@/utils/sort";
+import { SavedTabsSort, savedTabsCompareFn, sortByName } from "@/utils/sort";
+import { useConfigStore } from "@/state/config";
 
 export default function SavedTabs() {
   const { savedTabs, flatTabs, isLoadingTabs } = useSavedTabs();
+  const { savedTabsSort, setSavedTabsSort } = useConfigStore();
   const allSaved = flatTabs.map((t) => t.taburl);
 
   const favourites = savedTabs.find((f) => f.name === "Favourites");
   return (
     <div>
       <div>
-        <div className="pt-4">
+        <div className="pt-4 flex justify-between items-center">
           <h1 className="text-left text-xl">Favourites</h1>
+          <select
+            className="p-2 rounded-sm"
+            aria-label="Sort favourites"
+            onChange={(e) => setSavedTabsSort(e.target.value as SavedTabsSort)}
+            value={savedTabsSort}
+          >
+            <option value="name">Song name</option>
+            <option value="artist">Artist</option>
+          </select>
         </div>
         <Load isLoading={isLoadingTabs}>
           {allSaved.length === 0 ? (
@@ -29,7 +40,7 @@ export default function SavedTabs() {
                 {favourites && (
                   <div className="flex flex-col gap-1">
                     {favourites.tabs
-                      .sort((a, b) => sortByName(a.name ?? "", b.name ?? ""))
+                      .sort(savedTabsCompareFn(savedTabsSort))
                       .map((t, j) => (
                         <TabLink key={j} tablink={{ ...t, saved: true }} folder={favourites.name} />
                       ))}

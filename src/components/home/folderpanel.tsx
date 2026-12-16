@@ -7,13 +7,15 @@ import { useState } from "react";
 import ImportPlaylistDialog from "../dialog/importplaylistdialog";
 import PanelMenu from "./panelmenu";
 import TabLink from "./tablink";
-import { sortByName } from "@/utils/sort";
+import { savedTabsCompareFn } from "@/utils/sort";
+import { useConfigStore } from "@/state/config";
 import BasePanel from "../shared/basepanel";
 
 export default function FolderPanel({ folder }: { folder: Folder }) {
   const isOpen = folder.isOpen;
   const { removeFolder, setFolderOpen } = useSavedTabs();
   const setIsOpen = (v: boolean) => setFolderOpen(folder.name, v);
+  const { savedTabsSort } = useConfigStore();
 
   const { data, refetch } = trpc.spotify.getPlaylist.useQuery(
     { playlistId: folder.playlistUrl ?? "", save: true },
@@ -86,7 +88,7 @@ export default function FolderPanel({ folder }: { folder: Folder }) {
         }
       >
         {folder.tabs
-          .sort((a, b) => sortByName(a.name ?? "", b.name ?? ""))
+          .sort(savedTabsCompareFn(savedTabsSort))
           .map((t, j) => (
             <TabLink key={j} tablink={{ ...t, saved: true }} folder={folder.name} />
           ))}
