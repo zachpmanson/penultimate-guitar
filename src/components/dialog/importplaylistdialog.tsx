@@ -6,6 +6,7 @@ import Image from "next/image";
 import { useRouter } from "next/router";
 import { Dispatch, SetStateAction, useEffect, useRef, useState } from "react";
 import DialogButton from "../buttons/dialogbutton";
+import ImportProgress from "../shared/importprogress";
 
 function getTabLinkIfExists(results: SearchResult[]): TabLinkDto | undefined {
   results.sort((a, b) => b.rating - a.rating);
@@ -111,18 +112,7 @@ export default function ImportPlaylistDialog({
           <Dialog.Description></Dialog.Description>
           <hr className="m-4 dark:border-gray-600" />
 
-          <div className="flex justify-between">
-            <div>Found {nFound}</div>
-            <div>Couldn&apos;t find {attemptCount - nFound}</div>
-          </div>
-          <div className="my-2 w-full bg-gray-200 rounded-full h-2.5 dark:bg-gray-200">
-            <div
-              className="bg-blue-600 h-2.5 rounded-full"
-              style={{
-                width: `${Math.round((100 * attemptCount) / playlist.tracks.length)}%`,
-              }}
-            ></div>
-          </div>
+          <ImportProgress found={nFound} completed={attemptCount} total={playlist.tracks.length} />
           {currentlyFinding && (
             <div className="my-2">
               Finding:

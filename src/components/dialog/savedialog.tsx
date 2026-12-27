@@ -8,9 +8,10 @@ import BaseDialog from "../shared/basedialog";
 type SaveDialogProps = {
   isOpen: boolean;
   setIsOpen: Dispatch<SetStateAction<boolean>>;
+  children?: React.ReactNode;
 } & ({ tab: TabLinkDto; onSave?: never } | { tab?: never; onSave: (folders: string[]) => void });
 
-export default function SaveDialog({ isOpen, setIsOpen, tab, onSave }: SaveDialogProps) {
+export default function SaveDialog({ isOpen, setIsOpen, tab, onSave, children }: SaveDialogProps) {
   const { setTabFolders, savedTabs } = useSavedTabs();
   const [selection, setSelection] = useState<string[]>();
   const [addingNew, setAddingNew] = useState(false);
@@ -56,7 +57,8 @@ export default function SaveDialog({ isOpen, setIsOpen, tab, onSave }: SaveDialo
       onClose={() => setIsOpen(false)}
       title={tab ? "Save tab to folder" : "Save songs to folders"}
     >
-      <div className="flex flex-col max-h-[50vh] overflow-y-auto">
+      {children}
+      <div className="flex flex-col max-h-[45vh] overflow-y-auto">
         {folders.map((f, i) => (
           <label key={i} className="w-full text-lg">
             <input
@@ -93,7 +95,7 @@ export default function SaveDialog({ isOpen, setIsOpen, tab, onSave }: SaveDialo
               </div>
               <div className="flex gap-4">
                 <DialogButton onClick={save} disabled={!tab && !currentFolders.length}>
-                  Save
+                  {tab ? "Save" : "Done"}
                 </DialogButton>
               </div>
             </>
