@@ -39,6 +39,26 @@ export const userRouter = createRouter({
     });
   }),
 
+  importTabs: authProcedure
+    .input(z.array(TabSchema.extend({ folder: z.string().min(1), taburl: z.string().min(1) })).min(1))
+    .mutation(({ ctx, input }) => {
+      const userId = ctx.account.id;
+      const names = [...new Set(input.map((tab) => tab.folder))];
+      return ctx.prisma.$transaction(async (tx) => {
+        await tx.folder.createMany({ data: names.map((name) => ({ name, userId })), skipDuplicates: true });
+        const folders = await tx.folder.findMany({
+          where: { userId, name: { in: names } },
+          select: { id: true, name: true },
+        });
+        const ids = new Map(folders.map(({ name, id }) => [name, id]));
+        // Unlike setTabLinks, importing only adds memberships; never replace an existing save.
+        return tx.userTablink.createMany({
+          data: input.map(({ folder, ...tab }) => ({ ...tab, folderId: ids.get(folder)! })),
+          skipDuplicates: true,
+        });
+      });
+    }),
+
   addTabLink: authProcedure.input(NewTabSchema).mutation(async ({ ctx, input }) => {
     const {
       newTab: { taburl, name, artist, type, version, folder, loadBest },

@@ -4,12 +4,42 @@ import LoadingSpinner from "@/components/loadingspinner";
 import PlainButton from "@/components/shared/plainbutton";
 import { useGlobal } from "@/contexts/Global/context";
 import useUser from "@/hooks/useUser";
-import { useSearchStore } from "@/state/search";
+import { useSavedTabsStore } from "@/state/savedTabs";
 import { startConnectSpotify } from "@/utils/spotify";
 import { trpc } from "@/utils/trpc";
 import Head from "next/head";
 import { useRouter } from "next/router";
 import { useEffect, useState } from "react";
+
+function ImportLocalSongs() {
+  const folders = useSavedTabsStore((state) => state.savedTabs["@localStorage"]);
+  const utils = trpc.useUtils();
+  const importTabs = trpc.user.importTabs.useMutation({
+    onSuccess: () => utils.user.getTabLinks.invalidate(),
+  });
+
+  if (!folders?.some((folder) => folder.tabs.length)) return null;
+
+  const copySongs = () => {
+    importTabs.mutate(folders.flatMap(({ name, tabs }) => tabs.map((tab) => ({ ...tab, folder: name }))));
+  };
+  let message = "Copy songs and folders from this browser. Your local copies will stay here.";
+  if (importTabs.isError) message = "Import failed. Your local songs are safe. Try again.";
+  if (importTabs.isSuccess) {
+    message = importTabs.data.count ? "Local songs imported." : "All local songs are already in your account.";
+  }
+
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <PlainButton disabled={importTabs.isPending} onClick={copySongs}>
+        {importTabs.isPending ? "Importing…" : "Import local songs"}
+      </PlainButton>
+      <span className="text-sm" role="status">
+        {message}
+      </span>
+    </div>
+  );
+}
 
 export default function Profile() {
   const { user, isLoading: userLoading } = useUser();
@@ -123,6 +153,8 @@ export default function Profile() {
             )}
           </div>
         </div>
+
+        <ImportLocalSongs />
 
         {!linked ? (
           <p>Connect Spotify to list and import your own playlists.</p>
