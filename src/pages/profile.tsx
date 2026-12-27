@@ -1,6 +1,5 @@
 import SpotifyButton from "@/components/buttons/spotifybutton";
 import ImportPlaylistDialog from "@/components/dialog/importplaylistdialog";
-import ImportCsv from "@/components/importcsv";
 import LoadingSpinner from "@/components/loadingspinner";
 import PlainButton from "@/components/shared/plainbutton";
 import { useGlobal } from "@/contexts/Global/context";
@@ -156,7 +155,6 @@ export default function Profile() {
         </div>
 
         <ImportLocalSongs />
-        <ImportCsv />
 
         {!linked ? (
           <p>Connect Spotify to list and import your own playlists.</p>

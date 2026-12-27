@@ -8,10 +8,18 @@ import BaseDialog from "../shared/basedialog";
 type SaveDialogProps = {
   isOpen: boolean;
   setIsOpen: Dispatch<SetStateAction<boolean>>;
-  children?: React.ReactNode;
-} & ({ tab: TabLinkDto; onSave?: never } | { tab?: never; onSave: (folders: string[]) => void });
+  tab: TabLinkDto;
+};
 
-export default function SaveDialog({ isOpen, setIsOpen, tab, onSave, children }: SaveDialogProps) {
+export default function SaveDialog({ isOpen, setIsOpen, tab }: SaveDialogProps) {
+  return (
+    <BaseDialog isOpen={isOpen} onClose={() => setIsOpen(false)} title="Save tab to folder">
+      <FolderPicker tab={tab} onSave={() => setIsOpen(false)} />
+    </BaseDialog>
+  );
+}
+
+export function FolderPicker({ tab, onSave }: { tab?: TabLinkDto; onSave: (folders: string[]) => void }) {
   const { setTabFolders, savedTabs } = useSavedTabs();
   const [selection, setSelection] = useState<string[]>();
   const [addingNew, setAddingNew] = useState(false);
@@ -23,9 +31,8 @@ export default function SaveDialog({ isOpen, setIsOpen, tab, onSave, children }:
     selection ?? (tab ? savedTabs.filter((f) => f.tabs.some((t) => t.taburl === tab.taburl)).map((f) => f.name) : []);
 
   const save = () => {
-    if (onSave) onSave(currentFolders);
-    else setTabFolders(tab, currentFolders);
-    setIsOpen(false);
+    if (tab) setTabFolders(tab, currentFolders);
+    onSave(currentFolders);
   };
 
   const handleFolderChange = (event: ChangeEvent<HTMLInputElement>) => {
@@ -52,12 +59,7 @@ export default function SaveDialog({ isOpen, setIsOpen, tab, onSave, children }:
   };
 
   return (
-    <BaseDialog
-      isOpen={isOpen}
-      onClose={() => setIsOpen(false)}
-      title={tab ? "Save tab to folder" : "Save songs to folders"}
-    >
-      {children}
+    <>
       <div className="flex flex-col max-h-[45vh] overflow-y-auto">
         {folders.map((f, i) => (
           <label key={i} className="w-full text-lg">
@@ -102,6 +104,6 @@ export default function SaveDialog({ isOpen, setIsOpen, tab, onSave, children }:
           )}
         </div>
       </div>
-    </BaseDialog>
+    </>
   );
 }

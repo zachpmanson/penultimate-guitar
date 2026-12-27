@@ -15,7 +15,7 @@ pnpm dev
 
 Sign in and open **Profile**. **Import local songs** copies this browser’s saves into matching account folders without deleting the originals.
 
-For a list, choose **Import songs from CSV** and select a UTF-8 CSV or text file (up to 500 songs). The header and artist are optional. Quote fields containing commas:
+On the home page, click **Import CSV** beside **Favourites**. Signed-out imports save to this browser; signed-in imports save to your account. Choose a UTF-8 CSV or text file (up to 500 songs). The header and artist are optional. Quote fields containing commas:
 
 ```csv
 title,artist
@@ -23,7 +23,7 @@ title,artist
 Another Title
 ```
 
-Searching starts when you choose a file. Tick one or more folders or choose **New**, then click **Done**. Matching titles and artists save automatically when the search finishes. If you dismiss the dialog, use **Choose folders** to reopen it. Both imports skip tabs already in the destination folder.
+Searching starts when you choose a file. Tick one or more folders or choose **New**, then click **Done**. Matching titles and artists save automatically when the search finishes. Closing the dialog before the search finishes cancels the import. Both imports skip tabs already in the destination folder.
 
 ## NixOS deployment
 

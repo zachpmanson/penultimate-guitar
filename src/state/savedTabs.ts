@@ -7,6 +7,47 @@ type SavedTabsState = {
   savedTabs: { [key: string]: Folder[] };
 };
 
+// Merge in one persisted update, leaving previous versions and unselected folders alone.
+export function importLocalTabs(tabs: TabLinkDto[], names: string[]) {
+  const { savedTabs, setUserAllFolders, setAllSavedTabs } = useSavedTabsStore.getState();
+  const key = "@localStorage";
+  const folders = [...(savedTabs[key] ?? [])];
+  const uniqueTabs = [...new Map(tabs.map((tab) => [tab.taburl, tab])).values()];
+  let count = 0;
+  for (const name of names) {
+    const index = folders.findIndex((f) => f.name === name);
+    const folder = folders[index] ?? {
+      name,
+      userId: key,
+      id: 0,
+      imageUrl: null,
+      playlistUrl: null,
+      isOpen: false,
+      tabs: [],
+    };
+    const existing = new Set(folder.tabs.map((tab) => tab.taburl));
+    const additions = uniqueTabs
+      .filter((tab) => !existing.has(tab.taburl))
+      .map((tab) => ({
+        ...tab,
+        type: tab.type ?? null,
+        version: tab.version ?? null,
+      }));
+    count += additions.length;
+    folders[index === -1 ? folders.length : index] = { ...folder, tabs: [...folder.tabs, ...additions] };
+  }
+  if (count) {
+    try {
+      setUserAllFolders(folders, key);
+    } catch (error) {
+      // Zustand updates memory before localStorage can reject an over-quota write.
+      setAllSavedTabs(savedTabs);
+      throw error;
+    }
+  }
+  return { count };
+}
+
 type SavedTabsActions = {
   addTabLink: (newTab: TabLinkDto, userId: string, folderName: string) => void;
   removeSavedTab: (newTab: TabLinkDto, userId: string, folderName: string) => void;

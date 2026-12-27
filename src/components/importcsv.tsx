@@ -1,15 +1,30 @@
 import type { TabLinkDto } from "@/models/models";
+import { importLocalTabs } from "@/state/savedTabs";
 import { parseSongCsv } from "@/utils/songCsv";
+import { useMutation } from "@tanstack/react-query";
 import { trpc } from "@/utils/trpc";
 import { useEffect, useRef, useState } from "react";
-import SaveDialog from "./dialog/savedialog";
+import { FolderPicker } from "./dialog/savedialog";
+import BaseDialog from "./shared/basedialog";
 import ImportProgress from "./shared/importprogress";
 import PlainButton from "./shared/plainbutton";
 
 export default function ImportCsv() {
+  const [open, setOpen] = useState(false);
+  const { data: identity } = trpc.auth.whoami.useQuery();
+  return (
+    <>
+      <PlainButton noPadding className="text-sm px-2 py-2" disabled={!identity} onClick={() => setOpen(true)}>
+        Import CSV
+      </PlainButton>
+      {open && identity && <ImportDialog key={identity.user} local={!identity.user} onClose={() => setOpen(false)} />}
+    </>
+  );
+}
+
+function ImportDialog({ local, onClose }: { local: boolean; onClose: () => void }) {
   const fileInput = useRef<HTMLInputElement>(null);
   const [filename, setFilename] = useState("");
-  const [choosingFolders, setChoosingFolders] = useState(false);
   const [folders, setFolders] = useState<string[]>([]);
   const [matches, setMatches] = useState<TabLinkDto[]>([]);
   const [progress, setProgress] = useState<{ found: number; completed: number; total: number }>();
@@ -18,9 +33,13 @@ export default function ImportCsv() {
   const stop = useRef(false);
   const { mutateAsync: search } = trpc.tab.searchOneLazy.useMutation();
   const utils = trpc.useUtils();
-  const { mutate, reset, isIdle, isPending, isError } = trpc.user.importTabs.useMutation({
+  const { mutate, reset, isIdle, isPending, isError } = useMutation({
+    mutationFn: async ({ tabs, names }: { tabs: TabLinkDto[]; names: string[] }) => {
+      if (local) return importLocalTabs(tabs, names);
+      return utils.client.user.importTabs.mutate(names.flatMap((folder) => tabs.map((tab) => ({ ...tab, folder }))));
+    },
     onSuccess: async ({ count }) => {
-      await utils.user.getTabLinks.invalidate();
+      if (!local) await utils.user.getTabLinks.invalidate();
       setMessage(count ? "Saved to the selected folders." : "Already saved in the selected folders.");
       setMatches([]);
     },
@@ -30,7 +49,7 @@ export default function ImportCsv() {
   // The folder choice and search can finish in either order. Only publish a completed search.
   useEffect(() => {
     if (isIdle && folders.length && matches.length) {
-      mutate(folders.flatMap((folder) => matches.map((tab) => ({ ...tab, folder }))));
+      mutate({ tabs: matches, names: folders });
     }
   }, [folders, matches, isIdle, mutate]);
 
@@ -56,7 +75,6 @@ export default function ImportCsv() {
       if (stop.current) return;
       const found: TabLinkDto[] = [];
       setProgress({ found: 0, completed: 0, total: songs.length });
-      setChoosingFolders(true);
       for (const [index, song] of songs.entries()) {
         const result = await search({ value: `${song.title} ${song.artist}`.trim(), type: "chords" }).catch(() => null);
         if (stop.current) return;
@@ -78,7 +96,6 @@ export default function ImportCsv() {
         setProgress({ found: found.length, completed: index + 1, total: songs.length });
       }
       if (!found.length) {
-        setChoosingFolders(false);
         setMessage("No matching songs found.");
       }
       setMatches(found);
@@ -89,15 +106,21 @@ export default function ImportCsv() {
     }
   }
 
-  const bar = progress && <ImportProgress {...progress} />;
+  const choosing = !folders.length && progress && (searching || matches.length > 0) && !stop.current;
   return (
-    <details className="rounded-xl border border-gray-200 dark:border-gray-600 p-3">
-      <summary className="cursor-pointer font-medium">Import songs from CSV</summary>
-      <div className="flex flex-col gap-3 mt-3">
-        <p className="text-sm">
-          Use <code>title,artist</code> or one title per line. Up to 500 songs. Matches save automatically once you
-          choose folders.
-        </p>
+    <BaseDialog
+      isOpen
+      title="Import songs from CSV"
+      description={local ? "Saves to this browser." : "Saves to your account."}
+      onClose={onClose}
+    >
+      <div className="flex flex-col gap-3 max-h-[calc(100dvh-10rem)] overflow-y-auto">
+        {!progress && (
+          <p className="text-sm">
+            Use <code>title,artist</code> or one title per line. Up to 500 songs. Matches save automatically once you
+            choose folders.
+          </p>
+        )}
         <div className="flex flex-wrap items-center gap-2">
           <input
             type="file"
@@ -110,10 +133,10 @@ export default function ImportCsv() {
               if (file) void start(file);
             }}
           />
-          <PlainButton disabled={searching || isPending} onClick={() => fileInput.current?.click()}>
-            Browse files
-          </PlainButton>
-          <span className="text-sm break-all">{filename || "No file selected"}</span>
+          {!searching && !isPending && !choosing && (
+            <PlainButton onClick={() => fileInput.current?.click()}>Browse files</PlainButton>
+          )}
+          {filename && <span className="text-sm break-all">{filename}</span>}
           {searching && (
             <PlainButton
               onClick={() => {
@@ -125,23 +148,16 @@ export default function ImportCsv() {
             </PlainButton>
           )}
         </div>
-        {choosingFolders ? (
-          <SaveDialog isOpen setIsOpen={setChoosingFolders} onSave={setFolders}>
-            {bar}
-          </SaveDialog>
-        ) : (
-          bar
-        )}
-        <div className="flex flex-wrap items-center gap-2 text-sm empty:hidden">
-          {!folders.length && (searching || matches.length > 0) && progress && (
-            <PlainButton onClick={() => setChoosingFolders(true)}>Choose folders</PlainButton>
-          )}
+        {progress && <ImportProgress {...progress} />}
+        {choosing && <FolderPicker onSave={setFolders} />}
+        <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
           <span role="status">
             {isPending ? "Saving…" : message || (folders.length ? `Saving to ${folders.join(", ")}` : "")}
           </span>
           {isError && <PlainButton onClick={() => reset()}>Retry</PlainButton>}
+          <PlainButton onClick={onClose}>Close</PlainButton>
         </div>
       </div>
-    </details>
+    </BaseDialog>
   );
 }
