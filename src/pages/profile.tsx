@@ -1,15 +1,14 @@
 import SpotifyButton from "@/components/buttons/spotifybutton";
-import ImportPlaylistDialog from "@/components/dialog/importplaylistdialog";
+import usePlaylistImport, { PlaylistSnackbar } from "@/hooks/usePlaylistImport";
 import LoadingSpinner from "@/components/loadingspinner";
 import PlainButton from "@/components/shared/plainbutton";
-import { useGlobal } from "@/contexts/Global/context";
 import useUser from "@/hooks/useUser";
 import { useSavedTabsStore } from "@/state/savedTabs";
 import { startConnectSpotify } from "@/utils/spotify";
 import { trpc } from "@/utils/trpc";
 import Head from "next/head";
 import { useRouter } from "next/router";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 
 function ImportLocalSongs() {
   const folders = useSavedTabsStore((state) => state.savedTabs["@localStorage"]);
@@ -45,15 +44,7 @@ export default function Profile() {
   const { user, isLoading: userLoading } = useUser();
   const router = useRouter();
 
-  const [playlistId, setPlaylistId] = useState<string>();
-  const { data: playlist } = trpc.spotify.getPlaylist.useQuery(
-    { playlistId: playlistId ?? "", save: true },
-    {
-      enabled: !!playlistId,
-    }
-  );
-  const [isImportOpen, setIsImportOpen] = useState(false);
-  const { setPlaylists } = useGlobal();
+  const importer = usePlaylistImport();
 
   // Whether this user has a linked Spotify account (drives the connect prompt).
   const account = trpc.user.me.useQuery(undefined, { enabled: !!user });
@@ -74,12 +65,14 @@ export default function Profile() {
     hasNextPage,
     fetchNextPage,
     refetch: refetchPlaylists,
+    error: listError,
   } = trpc.user.getPlaylists.useInfiniteQuery(
     {},
     {
       getNextPageParam: (lastPage) => lastPage.nextCursor,
       initialCursor: 1,
       enabled: !!user && !!account.data?.spotifyLinked,
+      retry: false,
     }
   );
 
@@ -89,28 +82,6 @@ export default function Profile() {
       router.replace("/login");
     }
   }, [userLoading, user, router]);
-
-  const pullPlaylist = (url: string) => {
-    const matches = url.match(/https:\/\/open\.spotify\.com\/playlist\/(?<id>[0-9A-Za-z]+).*/);
-    const playlistId = matches?.groups?.id!;
-    setPlaylistId(playlistId);
-  };
-
-  useEffect(() => {
-    if (playlistId) {
-      setIsImportOpen(true);
-    }
-  }, [playlistId]);
-
-  useEffect(() => {
-    if (playlist) {
-      setPlaylists((o) => {
-        let n = { ...o };
-        if (playlistId) n[playlist.name] = playlistId;
-        return n;
-      });
-    }
-  }, [playlist, playlistId, setPlaylists]);
 
   if (!user) {
     return <LoadingSpinner className="h-8" />;
@@ -171,7 +142,7 @@ export default function Profile() {
                 data?.pages
                   .flatMap((p) => p.items)
                   .map((playlist, i) => (
-                    <PlainButton onClick={() => pullPlaylist(playlist.external_urls.spotify)} key={i}>
+                    <PlainButton disabled={importer.isPending} onClick={() => importer.load(playlist.id)} key={i}>
                       <div className="flex flex-col justify-between sm:h-32 h-fit min-w-20">
                         <div className="text-lg font-bold overflow-hidden text-left">{playlist.name}</div>
                         <div className="flex gap-2 justify-between border-gray-200 dark:border-gray-600 w-full border-t pt-2">
@@ -208,15 +179,8 @@ export default function Profile() {
             Refresh playlists
           </button>
         </div>
-        {isImportOpen && playlist && (
-          <ImportPlaylistDialog
-            playlist={playlist}
-            isOpen={isImportOpen}
-            setIsOpen={(isOpen) => {
-              setIsImportOpen(isOpen);
-            }}
-          />
-        )}
+        {linked && <PlaylistSnackbar error={listError} />}
+        {importer.dialog}
       </div>
     </>
   );

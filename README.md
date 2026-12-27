@@ -11,6 +11,10 @@ pnpm install
 pnpm dev
 ```
 
+## Import a Spotify playlist
+
+Paste a Spotify playlist link into Search. Public playlists work without signing in. For private playlists, sign in and connect Spotify on **Profile** first. The connected account must have access. Spotify may withhold the songs in curated or personalised playlists even if the link opens in Spotify. If so, try a copy you own or **Import CSV**. An unavailable playlist shows a dismissible message and leaves the link ready to retry.
+
 ## Import songs without Spotify
 
 Sign in and open **Profile**. **Import local songs** copies this browser’s saves into matching account folders without deleting the originals.

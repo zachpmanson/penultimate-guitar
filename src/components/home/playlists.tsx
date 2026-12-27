@@ -1,4 +1,5 @@
 import { trpc } from "@/utils/trpc";
+import { PlaylistSnackbar } from "@/hooks/usePlaylistImport";
 import { Load } from "../loadingspinner";
 import PlainButton from "../shared/plainbutton";
 import PlaylistPanel from "./playlistpanel";
@@ -47,8 +48,9 @@ export default function Playlists() {
           <h1 className="text-left text-xl">Playlists</h1>
           <div className="text-sm text-red-700">ALPHA</div>
         </div>
+        <PlaylistSnackbar error={error} />
         <Load isLoading={isLoading}>
-          {playlists.length === 0 ? (
+          {error && !playlists.length ? null : playlists.length === 0 ? (
             <div className="flex flex-col gap-1 mt-2">
               <p className="text-center">You have no playlists apparently!</p>
             </div>

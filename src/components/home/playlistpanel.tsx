@@ -1,4 +1,5 @@
 import { Track } from "@/models/models";
+import usePlaylistImport, { PlaylistSnackbar } from "@/hooks/usePlaylistImport";
 import { Playlist } from "@/types/spotify";
 import { trpc } from "@/utils/trpc";
 import Link from "next/link";
@@ -14,15 +15,14 @@ const LONG_PRESS_MS = 600;
 export default function PlaylistPanel({ playlist }: { playlist: Playlist }) {
   const [isOpen, setIsOpen] = useState(false);
 
-  const [isImportOpen, setIsImportOpen] = useState(false);
-  const getPlaylist = trpc.spotify.getPlaylistLazy.useMutation();
-
-  const playlistId = playlist.uri.split(":").at(-1) ?? "";
-  const { data, isLoading, isFetching, isFetchingNextPage, hasNextPage, fetchNextPage } =
+  const importer = usePlaylistImport();
+  const playlistId = playlist.id;
+  const { data, isLoading, isFetching, isFetchingNextPage, hasNextPage, fetchNextPage, error } =
     trpc.spotify.getPlaylistTracks.useInfiniteQuery(
       { playlistId, pageSize: TRACKS_PAGE_SIZE },
       {
         enabled: isOpen,
+        retry: false,
         getNextPageParam: (lastPage) => lastPage.nextCursor,
       }
     );
@@ -40,11 +40,6 @@ export default function PlaylistPanel({ playlist }: { playlist: Playlist }) {
     hasNextPageRef.current = hasNextPage;
   }, [hasNextPage]);
 
-  const importPlaylist = async () => {
-    await getPlaylist.mutateAsync({ playlistId });
-    setIsImportOpen(true);
-  };
-
   // Load every remaining page, returning the flattened list.
   const loadAll = async (): Promise<Track[]> => {
     setLoadingAll(true);
@@ -54,6 +49,7 @@ export default function PlaylistPanel({ playlist }: { playlist: Playlist }) {
       while (hasNextPageRef.current && guard < 10000) {
         guard++;
         lastRes = await fetchNextPage();
+        if (lastRes.isError) return [];
         hasNextPageRef.current = lastRes.hasNextPage;
       }
       if (!lastRes || !lastRes.data) return tracks;
@@ -116,7 +112,7 @@ export default function PlaylistPanel({ playlist }: { playlist: Playlist }) {
                 },
                 {
                   text: "Import playlist",
-                  onClick: () => importPlaylist(),
+                  onClick: () => importer.load(playlistId),
                 },
                 {
                   text: "Pull all tracks",
@@ -161,6 +157,8 @@ export default function PlaylistPanel({ playlist }: { playlist: Playlist }) {
           </div>
         )}
       </BasePanel>
+      {isOpen && <PlaylistSnackbar error={error} />}
+      {importer.dialog}
     </>
   );
 }

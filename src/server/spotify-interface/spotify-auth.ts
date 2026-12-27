@@ -66,6 +66,7 @@ export async function refreshUserAccessToken(refreshToken: string): Promise<Spot
 
 async function tokenRequest(body: URLSearchParams): Promise<any> {
   const res = await fetch(`${ACCOUNTS_HOST}/api/token`, {
+    signal: AbortSignal.timeout(15000),
     method: "POST",
     headers: {
       Authorization: `Basic ${clientCredentials()}`,

@@ -1,24 +1,15 @@
 import { ROUTES } from "@/constants";
-import { useGlobal } from "@/contexts/Global/context";
-import { IndividualPlaylist } from "@/models/models";
+import usePlaylistImport from "@/hooks/usePlaylistImport";
 import { useSearchStore } from "@/state/search";
-import { trpc } from "@/utils/trpc";
 import { XMarkIcon } from "@heroicons/react/24/solid";
 import { useRouter } from "next/router";
-import { useRef, useState } from "react";
-import ImportPlaylistDialog from "../dialog/importplaylistdialog";
+import { useRef } from "react";
 
 export default function SearchBox() {
   const router = useRouter();
 
-  const [buttonText, setButtonText] = useState<string | JSX.Element>("Search");
-  const getPlaylist = trpc.spotify.getPlaylistLazy.useMutation();
-
-  const { setPlaylists } = useGlobal();
+  const importer = usePlaylistImport();
   const { setSearchText, searchText } = useSearchStore();
-
-  const [playlist, setPlaylist] = useState<IndividualPlaylist>();
-  const [isImportOpen, setIsImportOpen] = useState(false);
 
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -28,21 +19,8 @@ export default function SearchBox() {
 
     if (searchText.startsWith("https://tabs.ultimate-guitar.com/tab/")) {
       router.push(ROUTES.TAB(searchText.slice(37)));
-    } else if (searchText.startsWith("https://open.spotify.com/playlist/")) {
-      setButtonText("Loading...");
-      const matches = searchText.match(/https:\/\/open\.spotify\.com\/playlist\/(?<id>[0-9A-Za-z]+).*/);
-      const playlistId = matches?.groups?.id!;
-      getPlaylist.mutateAsync({ playlistId }).then((playlist: IndividualPlaylist) => {
-        setPlaylist(playlist);
-        setIsImportOpen(true);
-        setPlaylists((o) => {
-          let n = { ...o };
-          if (playlistId) n[playlist.name] = playlistId;
-          return n;
-        });
-
-        setButtonText("Search");
-      });
+    } else if (searchText.trim().startsWith("https://open.spotify.com/playlist/")) {
+      importer.load(new URL(searchText.trim()).pathname.split("/")[2]);
     } else {
       console.log(router.pathname);
       if (router.pathname.startsWith("/search/internal")) {
@@ -96,32 +74,25 @@ export default function SearchBox() {
             onChange={(e) => {
               setSearchText(e.target.value);
             }}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") {
-                handleSubmit(e);
-              }
-            }}
           />
           <div className="absolute right-2.5 top-3 flex gap-4 items-center">
             {searchText !== "" && (
-              <button onClick={() => setSearchText("")}>
+              <button type="button" aria-label="Clear search" onClick={() => setSearchText("")}>
                 <XMarkIcon className="w-4 h-4" />
               </button>
             )}
             <button
-              disabled={buttonText !== "Search"}
+              disabled={importer.isPending}
               type="submit"
               onContextMenu={handleContextMenu}
               className="text-white dark:text-black bg-blue-700 dark:bg-blue-300 hover:bg-blue-800 dark:hover:bg-blue-400 focus:ring-4 focus:outline-hidden focus:ring-blue-300 font-medium rounded-lg text-sm px-4 py-2 "
             >
-              {buttonText}
+              {importer.isPending ? "Loading..." : "Search"}
             </button>
           </div>
         </div>
       </form>
-      {isImportOpen && playlist && (
-        <ImportPlaylistDialog playlist={playlist} isOpen={isImportOpen} setIsOpen={setIsImportOpen} />
-      )}
+      {importer.dialog}
     </>
   );
 }

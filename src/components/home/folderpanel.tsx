@@ -1,10 +1,8 @@
 import useSavedTabs from "@/hooks/useSavedTabs";
-import { IndividualPlaylist } from "@/models/models";
+import usePlaylistImport from "@/hooks/usePlaylistImport";
 import { Folder } from "@/types/user";
 import { trpc } from "@/utils/trpc";
 import Link from "next/link";
-import { useState } from "react";
-import ImportPlaylistDialog from "../dialog/importplaylistdialog";
 import PanelMenu from "./panelmenu";
 import TabLink from "./tablink";
 import { savedTabsCompareFn } from "@/utils/sort";
@@ -17,21 +15,8 @@ export default function FolderPanel({ folder }: { folder: Folder }) {
   const setIsOpen = (v: boolean) => setFolderOpen(folder.name, v);
   const { savedTabsSort } = useConfigStore();
 
-  const { data, refetch } = trpc.spotify.getPlaylist.useQuery(
-    { playlistId: folder.playlistUrl ?? "", save: true },
-    {
-      enabled: false,
-    }
-  );
+  const importer = usePlaylistImport();
   const getTab = trpc.tab.getTabLazy.useMutation();
-  const [playlist, setPlaylist] = useState<IndividualPlaylist>();
-  const [isImportOpen, setIsImportOpen] = useState(false);
-
-  const refreshPlaylist = async () => {
-    await refetch();
-    setIsImportOpen(true);
-    setPlaylist(data);
-  };
 
   const scrapeAll = async () => {
     for (let tabLink of folder.tabs) {
@@ -63,14 +48,15 @@ export default function FolderPanel({ folder }: { folder: Folder }) {
             <div className="ml-2">{folder.tabs?.length} items</div>
             <PanelMenu
               menuItems={[
-                {
-                  text: "View playlist on Spotify",
-                  href: `https://open.spotify.com/playlist/${folder.playlistUrl}`,
-                },
-                {
-                  text: "Refresh playlist",
-                  onClick: () => refreshPlaylist(),
-                },
+                ...(folder.playlistUrl
+                  ? [
+                      {
+                        text: "View playlist on Spotify",
+                        href: `https://open.spotify.com/playlist/${folder.playlistUrl}`,
+                      },
+                      { text: "Refresh playlist", onClick: () => importer.load(folder.playlistUrl!) },
+                    ]
+                  : []),
                 {
                   text: "Delete",
                   onClick: () => removeFolder(folder.name),
@@ -81,18 +67,14 @@ export default function FolderPanel({ folder }: { folder: Folder }) {
                 },
               ]}
             />
-            {isImportOpen && playlist && (
-              <ImportPlaylistDialog playlist={playlist} isOpen={isImportOpen} setIsOpen={setIsImportOpen} />
-            )}
           </>
         }
       >
-        {folder.tabs
-          .sort(savedTabsCompareFn(savedTabsSort))
-          .map((t, j) => (
-            <TabLink key={j} tablink={{ ...t, saved: true }} folder={folder.name} />
-          ))}
+        {folder.tabs.sort(savedTabsCompareFn(savedTabsSort)).map((t, j) => (
+          <TabLink key={j} tablink={{ ...t, saved: true }} folder={folder.name} />
+        ))}
       </BasePanel>
+      {importer.dialog}
     </>
   );
 }
