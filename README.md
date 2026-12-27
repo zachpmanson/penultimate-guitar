@@ -11,6 +11,20 @@ pnpm install
 pnpm dev
 ```
 
+## Import songs without Spotify
+
+Sign in and open **Profile**. **Import local songs** copies this browser’s saves into matching account folders without deleting the originals.
+
+For a list, choose **Import songs from CSV** and select a UTF-8 CSV or text file (up to 500 songs). The header and artist are optional. Quote fields containing commas:
+
+```csv
+title,artist
+"Example, Part Two",Example Band
+Another Title
+```
+
+**Find chords** searches one song at a time. Review the suggested matches, tick the ones you want, and enter a new or existing folder name. Only **Save selected** changes your library. Both imports skip tabs already in the destination folder.
+
 ## NixOS deployment
 
 Import the flake's `nixosModules.default` and set:
