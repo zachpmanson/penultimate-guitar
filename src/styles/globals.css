@@ -116,7 +116,7 @@ summary h2 {
   }
 }
 
-#headlessui-portal-root div div div {
+#headlessui-portal-root div div div:not([role="dialog"]) {
   visibility: hidden;
 }
 

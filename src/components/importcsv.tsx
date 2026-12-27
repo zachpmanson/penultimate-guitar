@@ -3,29 +3,26 @@ import type { TabLinkDto } from "@/models/models";
 import { parseSongCsv, SongQuery } from "@/utils/songCsv";
 import { trpc } from "@/utils/trpc";
 import { useEffect, useRef, useState } from "react";
+import SaveDialog from "./dialog/savedialog";
 import PlainButton from "./shared/plainbutton";
 
 type Match = SongQuery & { tab?: TabLinkDto; selected: boolean; failed?: boolean };
 
 export default function ImportCsv() {
   const [file, setFile] = useState<File>();
-  const [folder, setFolder] = useState("");
+  const fileInput = useRef<HTMLInputElement>(null);
+  const [choosingFolders, setChoosingFolders] = useState(false);
   const [matches, setMatches] = useState<Match[]>([]);
   const [total, setTotal] = useState(0);
   const [searching, setSearching] = useState(false);
   const [message, setMessage] = useState("");
   const stop = useRef(false);
-  const { data: folders } = trpc.user.getTabLinks.useQuery();
   const { mutateAsync: search } = trpc.tab.searchOneLazy.useMutation();
   const utils = trpc.useUtils();
   const save = trpc.user.importTabs.useMutation({
     onSuccess: async ({ count }) => {
       await utils.user.getTabLinks.invalidate();
-      setMessage(
-        count
-          ? `Added ${count} ${count === 1 ? "song" : "songs"} to ${folder.trim()}.`
-          : `Already saved in ${folder.trim()}.`
-      );
+      setMessage(count ? "Saved to the selected folders." : "Already saved in the selected folders.");
       setMatches([]);
     },
     onError: () => setMessage("Couldn’t save the songs. Try again."),
@@ -79,9 +76,9 @@ export default function ImportCsv() {
     }
   }
 
-  const selected = matches.flatMap(({ tab, selected }) => (tab && selected ? [{ ...tab, folder: folder.trim() }] : []));
+  const selected = matches.flatMap(({ tab, selected }) => (tab && selected ? [tab] : []));
   const busy = searching || save.isPending;
-  const canSave = !busy && selected.length > 0 && !!folder.trim();
+  const canSave = !busy && selected.length > 0;
   return (
     <details className="rounded-xl border border-gray-200 dark:border-gray-600 p-3">
       <summary className="cursor-pointer font-medium">Import songs from CSV</summary>
@@ -93,18 +90,22 @@ export default function ImportCsv() {
         <div className="flex flex-wrap items-center gap-2">
           <input
             type="file"
-            aria-label="Song CSV"
+            ref={fileInput}
+            hidden
             accept=".csv,.txt,text/csv,text/plain"
-            className="max-w-full text-sm file:underline file:cursor-pointer"
             disabled={busy}
             onChange={(event) => {
               const next = event.target.files?.[0];
               setFile(next);
-              setFolder(next?.name.replace(/\.(csv|txt)$/i, "") ?? "");
+              event.target.value = "";
               setMatches([]);
               setMessage("");
             }}
           />
+          <PlainButton disabled={busy} onClick={() => fileInput.current?.click()}>
+            Browse files
+          </PlainButton>
+          <span className="text-sm break-all">{file?.name ?? "No file selected"}</span>
           {searching ? (
             <PlainButton
               onClick={() => {
@@ -157,31 +158,22 @@ export default function ImportCsv() {
                 </li>
               ))}
             </ul>
-            <div className="flex flex-wrap items-center gap-2">
-              <label>
-                Folder{" "}
-                <input
-                  value={folder}
-                  list="csv-folders"
-                  disabled={save.isPending}
-                  onChange={(event) => setFolder(event.target.value)}
-                  placeholder="New or existing folder"
-                  className="border rounded-lg p-2 max-w-full bg-transparent"
-                />
-              </label>
-              <datalist id="csv-folders">
-                {[...new Set(["Favourites", ...(folders ?? []).map((f) => f.name)])].map((name) => (
-                  <option key={name} value={name} />
-                ))}
-              </datalist>
-              <PlainButton
-                disabled={!canSave}
-                className={canSave ? "" : "opacity-50"}
-                onClick={() => save.mutate(selected)}
-              >
-                {save.isPending ? "Saving…" : `Save selected (${selected.length})`}
-              </PlainButton>
-            </div>
+            <PlainButton
+              disabled={!canSave}
+              className={canSave ? "self-start" : "self-start opacity-50"}
+              onClick={() => setChoosingFolders(true)}
+            >
+              {save.isPending ? "Saving…" : `Save selected (${selected.length})`}
+            </PlainButton>
+            {choosingFolders && (
+              <SaveDialog
+                isOpen={choosingFolders}
+                setIsOpen={setChoosingFolders}
+                onSave={(folders) =>
+                  save.mutate(folders.flatMap((folder) => selected.map((tab) => ({ ...tab, folder }))))
+                }
+              />
+            )}
           </>
         )}
       </div>

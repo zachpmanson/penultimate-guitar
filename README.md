@@ -23,7 +23,7 @@ title,artist
 Another Title
 ```
 
-**Find chords** searches one song at a time. Review the suggested matches, tick the ones you want, and enter a new or existing folder name. Only **Save selected** changes your library. Both imports skip tabs already in the destination folder.
+**Find chords** searches one song at a time. Review the suggested matches, tick the ones you want, and click **Save selected**. In the usual save dialog, tick one or more folders or choose **New**, then click **Save**. Both imports skip tabs already in the destination folder.
 
 ## NixOS deployment
 

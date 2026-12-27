@@ -1,6 +1,6 @@
 import useSavedTabs from "@/hooks/useSavedTabs";
 import { TabLinkDto } from "@/models/models";
-import { ChangeEvent, Dispatch, KeyboardEvent, KeyboardEventHandler, SetStateAction, useEffect, useState } from "react";
+import { ChangeEvent, Dispatch, KeyboardEvent, KeyboardEventHandler, SetStateAction, useState } from "react";
 import { dedupe } from "@/utils/dedupe";
 import DialogButton from "../buttons/dialogbutton";
 import BaseDialog from "../shared/basedialog";
@@ -8,54 +8,28 @@ import BaseDialog from "../shared/basedialog";
 type SaveDialogProps = {
   isOpen: boolean;
   setIsOpen: Dispatch<SetStateAction<boolean>>;
-  tab: TabLinkDto;
-};
+} & ({ tab: TabLinkDto; onSave?: never } | { tab?: never; onSave: (folders: string[]) => void });
 
-export default function SaveDialog({ isOpen, setIsOpen, tab }: SaveDialogProps) {
+export default function SaveDialog({ isOpen, setIsOpen, tab, onSave }: SaveDialogProps) {
   const { setTabFolders, savedTabs } = useSavedTabs();
-  const [currentFolders, setCurrentFolders] = useState<string[]>([]);
+  const [selection, setSelection] = useState<string[]>();
   const [addingNew, setAddingNew] = useState(false);
-
-  const [folders, setFolders] = useState(["Favourites"]);
+  const [newFolders, setNewFolders] = useState<string[]>([]);
   const [newFolder, setNewFolder] = useState("");
-
-  useEffect(() => setAddingNew(false), [isOpen]);
-
-  useEffect(() => {
-    const folderNames = [...Array.from(new Set(["Favourites", ...savedTabs.map((f) => f.name)]))];
-    setFolders(folderNames);
-
-    let currentFolderNames = savedTabs
-      .filter((f) => f.tabs?.map((t) => t.taburl).includes(tab.taburl))
-      .map((f) => f.name);
-
-    let actualFolderNames: string[] = [];
-    for (let name of currentFolderNames) {
-      if (!!name) {
-        actualFolderNames.push(name);
-      }
-    }
-
-    setCurrentFolders(actualFolderNames);
-  }, [savedTabs, tab.taburl]);
-
-  useEffect(() => {
-    console.log({ currentFolders });
-  }, [currentFolders]);
+  const folders = dedupe<string>(["Favourites", ...savedTabs.map((f) => f.name), ...newFolders]);
+  // Single-tab edits start with its memberships. Imports only add to explicitly chosen folders.
+  const currentFolders =
+    selection ?? (tab ? savedTabs.filter((f) => f.tabs.some((t) => t.taburl === tab.taburl)).map((f) => f.name) : []);
 
   const save = () => {
-    console.log("save", { tab, currentFolders });
-    setTabFolders(tab, currentFolders);
+    if (onSave) onSave(currentFolders);
+    else setTabFolders(tab, currentFolders);
     setIsOpen(false);
   };
 
   const handleFolderChange = (event: ChangeEvent<HTMLInputElement>) => {
-    console.log("handleFolderChange", event.target.value);
-    if (currentFolders.includes(event.target.value)) {
-      setCurrentFolders((old) => old.filter((f) => f !== event.target.value));
-    } else if (event.target.value) {
-      setCurrentFolders((old) => [...old, event.target.value]);
-    }
+    const { checked, value } = event.target;
+    setSelection(checked ? [...currentFolders, value] : currentFolders.filter((f) => f !== value));
   };
 
   const handleNewFolderChange = (event: ChangeEvent<HTMLInputElement>) => {
@@ -69,15 +43,20 @@ export default function SaveDialog({ isOpen, setIsOpen, tab }: SaveDialogProps) 
   const addNew = () => {
     let trimmedName = newFolder.trim();
     if (!!trimmedName && trimmedName.length < 20) {
-      setFolders(dedupe<string>([...folders, trimmedName]));
-      setCurrentFolders(dedupe<string>([...currentFolders, trimmedName]));
+      setNewFolders(dedupe<string>([...newFolders, trimmedName]));
+      setSelection(dedupe<string>([...currentFolders, trimmedName]));
     }
+    setNewFolder("");
     setAddingNew(false);
   };
 
   return (
-    <BaseDialog isOpen={isOpen} onClose={() => setIsOpen(false)} title="Save tab to folder">
-      <div className="flex flex-col">
+    <BaseDialog
+      isOpen={isOpen}
+      onClose={() => setIsOpen(false)}
+      title={tab ? "Save tab to folder" : "Save songs to folders"}
+    >
+      <div className="flex flex-col max-h-[50vh] overflow-y-auto">
         {folders.map((f, i) => (
           <label key={i} className="w-full text-lg">
             <input
@@ -113,7 +92,7 @@ export default function SaveDialog({ isOpen, setIsOpen, tab }: SaveDialogProps) 
                 </DialogButton>
               </div>
               <div className="flex gap-4">
-                <DialogButton onClick={() => save()} disabled={false}>
+                <DialogButton onClick={save} disabled={!tab && !currentFolders.length}>
                   Save
                 </DialogButton>
               </div>
