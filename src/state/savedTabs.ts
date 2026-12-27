@@ -7,13 +7,13 @@ type SavedTabsState = {
   savedTabs: { [key: string]: Folder[] };
 };
 
-// Merge in one persisted update, leaving previous versions and unselected folders alone.
-export function importLocalTabs(tabs: TabLinkDto[], names: string[]) {
+// Save one match to all chosen folders in one write, without replacing existing versions.
+export function importLocalTab(tab: TabLinkDto, names: string[]) {
   const { savedTabs, setUserAllFolders, setAllSavedTabs } = useSavedTabsStore.getState();
   const key = "@localStorage";
   const folders = [...(savedTabs[key] ?? [])];
-  const uniqueTabs = [...new Map(tabs.map((tab) => [tab.taburl, tab])).values()];
-  let count = 0;
+  const saved = { ...tab, type: tab.type ?? null, version: tab.version ?? null };
+  let changed = false;
   for (const name of names) {
     const index = folders.findIndex((f) => f.name === name);
     const folder = folders[index] ?? {
@@ -25,18 +25,11 @@ export function importLocalTabs(tabs: TabLinkDto[], names: string[]) {
       isOpen: false,
       tabs: [],
     };
-    const existing = new Set(folder.tabs.map((tab) => tab.taburl));
-    const additions = uniqueTabs
-      .filter((tab) => !existing.has(tab.taburl))
-      .map((tab) => ({
-        ...tab,
-        type: tab.type ?? null,
-        version: tab.version ?? null,
-      }));
-    count += additions.length;
-    folders[index === -1 ? folders.length : index] = { ...folder, tabs: [...folder.tabs, ...additions] };
+    if (folder.tabs.some((t) => t.taburl === tab.taburl)) continue;
+    folders[index === -1 ? folders.length : index] = { ...folder, tabs: [...folder.tabs, saved] };
+    changed = true;
   }
-  if (count) {
+  if (changed) {
     try {
       setUserAllFolders(folders, key);
     } catch (error) {
@@ -45,7 +38,6 @@ export function importLocalTabs(tabs: TabLinkDto[], names: string[]) {
       throw error;
     }
   }
-  return { count };
 }
 
 type SavedTabsActions = {

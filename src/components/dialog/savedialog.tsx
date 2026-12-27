@@ -14,12 +14,16 @@ type SaveDialogProps = {
 export default function SaveDialog({ isOpen, setIsOpen, tab }: SaveDialogProps) {
   return (
     <BaseDialog isOpen={isOpen} onClose={() => setIsOpen(false)} title="Save tab to folder">
-      <FolderPicker tab={tab} onSave={() => setIsOpen(false)} />
+      <FolderPicker tab={tab} onClose={() => setIsOpen(false)} />
     </BaseDialog>
   );
 }
 
-export function FolderPicker({ tab, onSave }: { tab?: TabLinkDto; onSave: (folders: string[]) => void }) {
+type FolderPickerProps =
+  | { tab: TabLinkDto; onClose: () => void; children?: never }
+  | { tab?: never; onClose?: never; children: (folders: string[]) => React.ReactNode };
+
+export function FolderPicker({ tab, onClose, children }: FolderPickerProps) {
   const { setTabFolders, savedTabs } = useSavedTabs();
   const [selection, setSelection] = useState<string[]>();
   const [addingNew, setAddingNew] = useState(false);
@@ -29,11 +33,6 @@ export function FolderPicker({ tab, onSave }: { tab?: TabLinkDto; onSave: (folde
   // Single-tab edits start with its memberships. Imports only add to explicitly chosen folders.
   const currentFolders =
     selection ?? (tab ? savedTabs.filter((f) => f.tabs.some((t) => t.taburl === tab.taburl)).map((f) => f.name) : []);
-
-  const save = () => {
-    if (tab) setTabFolders(tab, currentFolders);
-    onSave(currentFolders);
-  };
 
   const handleFolderChange = (event: ChangeEvent<HTMLInputElement>) => {
     const { checked, value } = event.target;
@@ -95,11 +94,18 @@ export function FolderPicker({ tab, onSave }: { tab?: TabLinkDto; onSave: (folde
                   New
                 </DialogButton>
               </div>
-              <div className="flex gap-4">
-                <DialogButton onClick={save} disabled={!tab && !currentFolders.length}>
-                  {tab ? "Save" : "Done"}
+              {tab ? (
+                <DialogButton
+                  onClick={() => {
+                    setTabFolders(tab, currentFolders);
+                    onClose();
+                  }}
+                >
+                  Save
                 </DialogButton>
-              </div>
+              ) : (
+                children(currentFolders)
+              )}
             </>
           )}
         </div>

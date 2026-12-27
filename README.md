@@ -23,7 +23,7 @@ title,artist
 Another Title
 ```
 
-Searching starts when you choose a file. Tick one or more folders or choose **New**, then click **Done**. Matching titles and artists save automatically when the search finishes. Closing the dialog before the search finishes cancels the import. Both imports skip tabs already in the destination folder.
+Tick one or more folders or choose **New**, then click **Browse files**. Selecting a file locks the destinations and starts searching. Each matching title and artist saves immediately. **Stop** keeps songs already saved. Both imports skip tabs already in the destination folder.
 
 ## NixOS deployment
 
