@@ -2,14 +2,14 @@ import { ROUTES } from "@/constants";
 import useSavedTabs from "@/hooks/useSavedTabs";
 import useThemeOnMount from "@/hooks/useThemeOnMount";
 import useUser from "@/hooks/useUser";
-import { Menu } from "@headlessui/react";
-import { EllipsisHorizontalIcon } from "@heroicons/react/24/solid";
+import { ArrowUpTrayIcon } from "@heroicons/react/24/outline";
 import Link from "next/link";
 import { useState } from "react";
 import ThemeSwitcher from "./buttons/themeswitcher";
 import IconShuffle from "./icons/IconShuffle";
 import ImportCsv from "./importcsv";
 import SearchBox from "./search/searchbox";
+import BaseMenu, { MenuItem } from "./shared/basemenu";
 import PlainButton from "./shared/plainbutton";
 
 export default function Header() {
@@ -39,7 +39,6 @@ export default function Header() {
               <IconShuffle className="w-4 h-4" color={theme === "dark" ? "white" : "black"} />
             </PlainButton>
             <HeaderMenu />
-            <ThemeSwitcher />
           </div>
 
           {user ? (
@@ -63,24 +62,17 @@ function HeaderMenu() {
 
   return (
     <>
-      <Menu as="div" className="relative">
-        <Menu.Button
-          aria-label="More actions"
-          className="flex items-center justify-center w-8 h-8 rounded-xl border border-gray-200 bg-white hover:bg-gray-100 dark:border-gray-600 dark:bg-gray-900 dark:hover:bg-gray-700"
-        >
-          <EllipsisHorizontalIcon className="w-5 h-5" />
-        </Menu.Button>
-        <Menu.Items className="absolute left-1/2 -translate-x-1/2 z-20 mt-2 w-32 rounded-md bg-white dark:bg-gray-800 p-1 shadow-lg ring-1 ring-gray-500/20 focus:outline-hidden">
-          <Menu.Item>
-            <button
-              className="w-full rounded-md p-2 text-left text-sm data-[headlessui-state~=active]:bg-blue-700 data-[headlessui-state~=active]:text-white"
-              onClick={() => setImportOpen(true)}
-            >
-              Import CSV
-            </button>
-          </Menu.Item>
-        </Menu.Items>
-      </Menu>
+      <BaseMenu
+        label="More actions"
+        align="center"
+        buttonClassName="flex items-center justify-center w-8 h-8 rounded-xl border border-gray-200 bg-white hover:bg-gray-100 dark:border-gray-600 dark:bg-gray-900 dark:hover:bg-gray-700"
+      >
+        <MenuItem onClick={() => setImportOpen(true)}>
+          <ArrowUpTrayIcon className="w-4" />
+          Import CSV
+        </MenuItem>
+        <ThemeSwitcher />
+      </BaseMenu>
       {importOpen && <ImportCsv onClose={() => setImportOpen(false)} />}
     </>
   );
