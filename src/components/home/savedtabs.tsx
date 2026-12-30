@@ -1,6 +1,5 @@
 import useSavedTabs from "@/hooks/useSavedTabs";
 import { BookmarkIcon } from "@heroicons/react/24/outline";
-import ImportCsv from "../importcsv";
 import TabLink from "./tablink";
 import { Load } from "../loadingspinner";
 import FolderPanel from "./folderpanel";
@@ -18,18 +17,15 @@ export default function SavedTabs() {
       <div>
         <div className="pt-4 flex flex-wrap items-center gap-2">
           <h1 className="mr-auto text-lg sm:text-xl">Favourites</h1>
-          <div className="flex items-center gap-1">
-            <ImportCsv />
-            <select
-              className="py-2 px-1 rounded-sm text-sm"
-              aria-label="Sort favourites"
-              onChange={(e) => setSavedTabsSort(e.target.value as SavedTabsSort)}
-              value={savedTabsSort}
-            >
-              <option value="name">Song name</option>
-              <option value="artist">Artist</option>
-            </select>
-          </div>
+          <select
+            className="py-2 px-1 rounded-sm text-sm"
+            aria-label="Sort favourites"
+            onChange={(e) => setSavedTabsSort(e.target.value as SavedTabsSort)}
+            value={savedTabsSort}
+          >
+            <option value="name">Song name</option>
+            <option value="artist">Artist</option>
+          </select>
         </div>
         <Load isLoading={isLoadingTabs}>
           {allSaved.length === 0 ? (

@@ -19,7 +19,7 @@ Paste a Spotify playlist link into Search. Public playlists work without signing
 
 Sign in and open **Profile**. **Import local songs** copies this browser’s saves into matching account folders without deleting the originals.
 
-On the home page, click **Import CSV** beside **Favourites**. Signed-out imports save to this browser; signed-in imports save to your account. Choose a UTF-8 CSV or text file (up to 500 songs). The header and artist are optional. Quote fields containing commas:
+In the header, open **⋯** beside Shuffle and choose **Import CSV**. Signed-out imports save to this browser; signed-in imports save to your account. Choose a UTF-8 CSV or text file (up to 500 songs). The header and artist are optional. Quote fields containing commas:
 
 ```csv
 title,artist
