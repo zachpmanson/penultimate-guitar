@@ -1,11 +1,13 @@
 import ChordText from "@/components/tab/chordtext";
+import { annotateChordLines, wrapTab } from "@/utils/tabFormatting";
 import { useEffect, useMemo, useState } from "react";
 import { isMobile } from "react-device-detect";
 import useChords from "./useChords";
 import useWindowDimensions from "./useWindowDimensions";
 
 export default function useFormattedTab(plainTab: string, transposition: number, fontSize: number) {
-  const { chords, transposedChords } = useChords(plainTab, transposition);
+  const annotatedTab = useMemo(() => annotateChordLines(plainTab), [plainTab]);
+  const { chords, transposedChords } = useChords(annotatedTab, transposition);
 
   const { width } = useWindowDimensions();
 
@@ -13,10 +15,7 @@ export default function useFormattedTab(plainTab: string, transposition: number,
 
   const lineCutoff = useMemo(() => Math.floor((width + 16) / (fontSize * 0.67)), [width, fontSize]);
 
-  const formattedTab = useMemo(
-    () => recusivelyTruncate(plainTab, lineCutoff), //.replace(/ /g, "·"),
-    [plainTab, lineCutoff]
-  );
+  const formattedTab = useMemo(() => wrapTab(annotatedTab, lineCutoff), [annotatedTab, lineCutoff]);
 
   useEffect(() => {
     setInversions(() => {
@@ -64,51 +63,4 @@ export default function useFormattedTab(plainTab: string, transposition: number,
     formattedTab,
     chordElements,
   };
-}
-
-function recusivelyTruncate(plainTab: string, lineCutoff: number) {
-  return plainTab.replace(/\[tab\]([\s\S]+?)\[\/tab\]/g, (_match, fencedTab: string) => {
-    let lines = fencedTab.split("\n");
-    let repeatTruncate = true;
-    // keep truncating lines until all lines are below the cutoff
-    while (repeatTruncate) {
-      let truncatedLines: string[] = [];
-      repeatTruncate = false;
-
-      lines = lines.map((line: string) => {
-        let chordline = line.includes("[ch]") || line.includes("[/ch]");
-
-        // working line excludes chord tags
-        let workingLine = line.replace(/\[ch\]/g, "").replace(/\[\/ch\]/g, "");
-
-        const postCutoff = workingLine.slice(lineCutoff);
-        if (postCutoff) {
-          // reinsert chord tags if necessary
-          if (chordline) {
-            truncatedLines.push(insertChordTags(postCutoff));
-          } else {
-            truncatedLines.push(postCutoff);
-          }
-
-          repeatTruncate = postCutoff.length > lineCutoff;
-        }
-
-        // reinsert chord tags if necessary
-        if (chordline) {
-          return insertChordTags(workingLine.slice(0, lineCutoff));
-        } else {
-          return workingLine.slice(0, lineCutoff);
-        }
-      });
-
-      if (truncatedLines.length > 0) {
-        lines = [...lines, "", ...truncatedLines];
-      }
-    }
-    return lines.join("\n");
-  });
-}
-
-function insertChordTags(line: string): string {
-  return line.replace(/\b([^ \n]+)/g, "[ch]$1[/ch]");
 }
