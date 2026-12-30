@@ -1,22 +1,19 @@
 import useThemeOnMount from "@/hooks/useThemeOnMount";
 import { MoonIcon, SunIcon } from "@heroicons/react/24/outline";
 import { useConfigStore } from "src/state/config";
-import PlainButton from "../shared/plainbutton";
+import { MenuItem } from "../shared/basemenu";
 
 const ThemeSwitcher = () => {
   const { theme, setTheme } = useThemeOnMount();
   const { debugMode, setDebugMode } = useConfigStore();
 
-  const ModeIcon = theme === "dark" ? SunIcon : MoonIcon;
+  const dark = theme === "dark";
+  const ModeIcon = dark ? SunIcon : MoonIcon;
   return (
-    <PlainButton
-      onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-      onContextMenu={(e) => setDebugMode(!debugMode)}
-      noPadding
-      className="flex items-center justify-center w-8 h-8"
-    >
+    <MenuItem onClick={() => setTheme(dark ? "light" : "dark")} onContextMenu={() => setDebugMode(!debugMode)}>
       <ModeIcon className="w-4" />
-    </PlainButton>
+      {dark ? "Light mode" : "Dark mode"}
+    </MenuItem>
   );
 };
 

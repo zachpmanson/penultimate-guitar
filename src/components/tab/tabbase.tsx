@@ -14,7 +14,7 @@ import Link from "next/link";
 import { ReactNode, useEffect, useRef, useState } from "react";
 import { useWakeLock } from "react-screen-wake-lock";
 import "react-tooltip/dist/react-tooltip.css";
-import BaseMenu from "../shared/basemenu";
+import BaseMenu, { MenuItem } from "../shared/basemenu";
 
 export default function TabBase({ tabDetails }: { tabDetails: TabDto }) {
   const {
@@ -144,52 +144,17 @@ export default function TabBase({ tabDetails }: { tabDetails: TabDto }) {
     }
   };
 
-  let overflowMenu = (
-    <>
-      <BaseMenu
-        buttonClassName={getToolbarButtonStyle(false)}
-        items={[
-          <button
-            onClick={() => toggleMode()}
-            className={
-              "hover:bg-blue-700 hover:text-white text-gray-900 dark:text-gray-200 group flex w-full items-center rounded-md px-2 py-2 text-sm"
-            }
-          >
-            {mode === "default" ? (
-              <span>
-                Enable <span className={GuitaleleStyle}>Guitalele Mode</span>
-              </span>
-            ) : (
-              <span>
-                Disable <span className={GuitaleleStyle}>Guitalele Mode</span>
-              </span>
-            )}
-          </button>,
-          <button
-            onClick={() => setAccidentals(accidentals === "sharp" ? "flat" : "sharp")}
-            className={
-              "hover:bg-blue-700 hover:text-white text-gray-900 dark:text-gray-200 group flex w-full items-center rounded-md px-2 py-2 text-sm"
-            }
-          >
-            {accidentals === "sharp" ? "Show flats (♭)" : "Show sharps (♯)"}
-          </button>,
-          <button
-            onClick={() => print()}
-            className={
-              "hover:bg-blue-700 hover:text-white text-gray-900  dark:text-gray-200 group flex w-full items-center rounded-md px-2 py-2 text-sm"
-            }
-          >
-            Print
-          </button>,
-          <Link
-            href={`https://tabs.ultimate-guitar.com/tab/${tabDetails.taburl}`}
-            className="hover:bg-blue-700 hover:text-white text-gray-900  dark:text-gray-200 group flex w-full items-center rounded-md px-2 py-2 text-sm no-underline "
-          >
-            View on Ultimate Guitar
-          </Link>,
-        ]}
-      />
-    </>
+  const overflowMenu = (
+    <BaseMenu label="More tab options" buttonClassName={getToolbarButtonStyle(false)}>
+      <MenuItem onClick={toggleMode}>
+        {mode === "default" ? "Enable" : "Disable"} <span className={GuitaleleStyle}>Guitalele Mode</span>
+      </MenuItem>
+      <MenuItem onClick={() => setAccidentals(accidentals === "sharp" ? "flat" : "sharp")}>
+        {accidentals === "sharp" ? "Show flats (♭)" : "Show sharps (♯)"}
+      </MenuItem>
+      <MenuItem onClick={() => print()}>Print</MenuItem>
+      <MenuItem href={`https://tabs.ultimate-guitar.com/tab/${tabDetails.taburl}`}>View on Ultimate Guitar</MenuItem>
+    </BaseMenu>
   );
 
   return (
