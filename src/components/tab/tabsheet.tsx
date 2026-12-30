@@ -10,10 +10,10 @@ export default function TabSheet({
   fontSize: number;
   transposition: number;
 }) {
-  const { formattedTab, chordElements, cycleInversion } = useFormattedTab(plainTab, transposition, fontSize);
+  const { pre, formattedTab, chordElements, cycleInversion } = useFormattedTab(plainTab, transposition, fontSize);
   return (
-    <div className="w-fit max-w-full overflow-x-scroll">
-      <pre className="whitespace-pre-wrap" style={{ fontSize: `${fontSize}px` }}>
+    <div className="w-full overflow-x-auto">
+      <pre ref={pre} className="mx-auto w-fit max-w-full whitespace-pre-wrap" style={{ fontSize: `${fontSize}px` }}>
         {reactStringReplace(formattedTab, /\[ch\](.+?)\[\/ch\]/gm, (chord, i) => (
           <span key={i} onClick={() => cycleInversion(chord)}>
             {chordElements.get(chord)}
