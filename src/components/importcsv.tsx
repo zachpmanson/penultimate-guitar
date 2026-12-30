@@ -9,25 +9,15 @@ import BaseDialog from "./shared/basedialog";
 import ImportProgress from "./shared/importprogress";
 import PlainButton from "./shared/plainbutton";
 
-export default function ImportCsv() {
-  const [open, setOpen] = useState(false);
+export default function ImportCsv({ onClose }: { onClose: () => void }) {
   const { data: identity, isError } = trpc.auth.whoami.useQuery();
-  const close = () => setOpen(false);
+  if (identity) return <ImportDialog key={identity.user} local={!identity.user} onClose={onClose} />;
+
   return (
-    <>
-      <PlainButton noPadding className="text-sm px-2 py-2" onClick={() => setOpen(true)}>
-        Import CSV
-      </PlainButton>
-      {open &&
-        (identity ? (
-          <ImportDialog key={identity.user} local={!identity.user} onClose={close} />
-        ) : (
-          <BaseDialog isOpen title="Import songs from CSV" onClose={close}>
-            <p role="status">{isError ? "Couldn’t load your library. Reload and try again." : "Loading library…"}</p>
-            <PlainButton onClick={close}>Close</PlainButton>
-          </BaseDialog>
-        ))}
-    </>
+    <BaseDialog isOpen title="Import songs from CSV" onClose={onClose}>
+      <p role="status">{isError ? "Couldn’t load your library. Reload and try again." : "Loading library…"}</p>
+      <PlainButton onClick={onClose}>Close</PlainButton>
+    </BaseDialog>
   );
 }
 
