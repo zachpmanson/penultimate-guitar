@@ -218,7 +218,7 @@ export default function TabBase({ tabDetails }: { tabDetails: TabDto }) {
 
         <hr className="my-4 no-print dark:border-gray-600" />
 
-        <div className="relative max-w-full lg:w-fit lg:mx-auto lg:px-24 z-0">
+        <div className="relative w-full lg:px-24 z-0">
           <>
             <div className="absolute top-0 w-full h-full lg:min-w-96 lg:right-0 lg:w-fit">
               <div className="bg-white/50 lg:bg-transparent dark:bg-default-dark/50 dark:lg:bg-transparent sticky top-0 top-toolbar dark:top-toolbar lg:top-toolbar dark:lg:top-toolbar no-print z-40 lg:ml-auto max-w-[min(100%, 32rem)] m-auto w-full overflow-hidden h-20 pointer-events-none"></div>
@@ -271,7 +271,7 @@ export default function TabBase({ tabDetails }: { tabDetails: TabDto }) {
               </div>
             </div>
           </>
-          <div className="lg:pt-0 pt-24 z-30 relative w-fit m-auto">
+          <div className="lg:pt-0 pt-24 z-30 relative w-full">
             <TabSheet plainTab={plainTab} fontSize={fontSize} transposition={tranposition} />
           </div>
         </div>

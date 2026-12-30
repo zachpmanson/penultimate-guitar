@@ -3,19 +3,22 @@ import { annotateChordLines, wrapTab } from "@/utils/tabFormatting";
 import { useEffect, useMemo, useState } from "react";
 import { isMobile } from "react-device-detect";
 import useChords from "./useChords";
-import useWindowDimensions from "./useWindowDimensions";
+import useTabMeasure from "./useTabMeasure";
 
 export default function useFormattedTab(plainTab: string, transposition: number, fontSize: number) {
   const annotatedTab = useMemo(() => annotateChordLines(plainTab), [plainTab]);
   const { chords, transposedChords } = useChords(annotatedTab, transposition);
 
-  const { width } = useWindowDimensions();
-
+  const { pre, width, measure } = useTabMeasure(fontSize);
   const [inversions, setInversions] = useState<{ [key: string]: number }>({});
 
-  const lineCutoff = useMemo(() => Math.floor((width + 16) / (fontSize * 0.67)), [width, fontSize]);
-
-  const formattedTab = useMemo(() => wrapTab(annotatedTab, lineCutoff), [annotatedTab, lineCutoff]);
+  const formattedTab = useMemo(
+    () =>
+      wrapTab(annotatedTab, width, (text, chord) =>
+        measure(chord ? (transposedChords[text]?.fullChord ?? text) : text, chord)
+      ),
+    [annotatedTab, width, measure, transposedChords]
+  );
 
   useEffect(() => {
     setInversions(() => {
@@ -59,6 +62,7 @@ export default function useFormattedTab(plainTab: string, transposition: number,
   }
 
   return {
+    pre,
     cycleInversion,
     formattedTab,
     chordElements,

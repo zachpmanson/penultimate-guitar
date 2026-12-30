@@ -25,6 +25,31 @@ test("keep bar lines, tabs and fence boundaries outside the chord tags", () => {
 
 test("a narrow screen never cuts a detected chord or treats neighbouring text as a chord", () => {
   const source = "[tab]C    G/B   D\nabcdefghijkl[/tab]";
-  assert.equal(wrapTab(annotateChordLines(source), 6), "[ch]C[/ch]    [ch]G/B[/ch]\nabcdef\n\n     [ch]D[/ch]\nghijkl");
+  assert.equal(
+    wrapTab(annotateChordLines(source), 6),
+    "[ch]C[/ch]    \nabcde\n\n[ch]G/B[/ch]   \nfghijk\n\n[ch]D[/ch]\nl"
+  );
   assert.equal(wrapTab("[tab]Play [ch]G[/ch] twice[/tab]", 80), "Play [ch]G[/ch] twice");
+});
+
+test("a wide non-tab line scrolls without affecting the width of aligned rows", () => {
+  const divider = "_".repeat(300);
+  const source = `${divider}\n[tab]abcdef\n123456[/tab]`;
+  assert.equal(
+    wrapTab(source, 30, () => 10),
+    `${divider}\nabc\n123\n\ndef\n456`
+  );
+  assert.equal(
+    wrapTab(source, 60, () => 10),
+    `${divider}\nabcdef\n123456`
+  );
+});
+
+test("the displayed chord width including badge padding can move the shared break", () => {
+  const source = "[tab]abc[ch]A[/ch]\n1234[/tab]";
+  assert.equal(
+    wrapTab(source, 40, (_, chord) => (chord ? 24 : 10)),
+    "abc\n123\n\n[ch]A[/ch]\n4"
+  );
+  assert.equal(wrapTab("[tab][ch]Dm7[/ch]x[/tab]", 1), "[ch]Dm7[/ch]\n\nx");
 });

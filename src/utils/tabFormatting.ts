@@ -27,26 +27,67 @@ export function annotateChordLines(tab: string) {
     .join("");
 }
 
-export function wrapTab(tab: string, lineCutoff: number) {
-  const width = Math.max(1, lineCutoff);
+export function wrapTab(
+  tab: string,
+  width: number,
+  measure: (text: string, chord: boolean) => number = (s) => s.length
+) {
   return tab.replace(/\[tab\]([\s\S]+?)\[\/tab\]/g, (_, block: string) => {
-    const sections: string[][] = [];
-    for (const line of block.split(/\r?\n/)) {
-      if (line.length <= width) {
-        (sections[0] ??= []).push(line);
-        continue;
+    if (!Number.isFinite(width) || width <= 0) return block;
+
+    // Index rows by source column. Chords occupy one indivisible run, even
+    // when the displayed label changes width after transposition.
+    const insideChord = new Set<number>();
+    const rows = block.split(/\r?\n/).map((line) => {
+      const cells: { text: string; size: number }[] = [];
+      for (const [text, chord] of line.matchAll(/\[ch\](.+?)\[\/ch\]|./gu)) {
+        cells.push({ text, size: measure(chord ?? text, !!chord) });
+        for (let i = 1; i < (chord?.length ?? 1); i++) {
+          insideChord.add(cells.length);
+          cells.push({ text: "", size: 0 });
+        }
       }
-      const chunks = [""];
-      let column = 0;
-      // Keep each chord intact, even across a cutoff. Only its label occupies columns.
-      for (const [token, chord] of line.matchAll(/\[ch\](.+?)\[\/ch\]|./g)) {
-        const index = Math.floor(column / width);
-        chunks[index] ??= " ".repeat(column % width);
-        chunks[index] += token;
-        column += (chord ?? token).length;
+      return cells;
+    });
+
+    const sections: string[] = [];
+    const tabStop = 8 * measure(" ", false);
+    const length = rows.reduce((max, row) => Math.max(max, row.length), 0);
+    if (!length) return block;
+    for (let start = 0; start < length; ) {
+      // Take the widest slice that fits every row, moving the common break
+      // back if it would split a chord in a different row.
+      let end = length;
+      for (const row of rows) {
+        let used = 0;
+        for (let i = start; i < end && i < row.length; i++) {
+          const cell = row[i];
+          used += cell.text === "\t" ? tabStop - (used % tabStop) : cell.size;
+          if (used > width) {
+            end = i;
+            break;
+          }
+        }
       }
-      chunks.forEach((chunk, index) => (sections[index] ??= []).push(chunk));
+      while (end > start && insideChord.has(end)) end--;
+      // A single symbol may exceed a very narrow viewport. Always advance.
+      if (end === start) {
+        end++;
+        while (insideChord.has(end)) end++;
+      }
+      const lines = [];
+      for (const row of rows) {
+        if (start > 0 && row.length <= start) continue;
+        lines.push(
+          row
+            .slice(start, end)
+            .map((cell) => cell.text)
+            .join("")
+        );
+      }
+      sections.push(lines.join("\n"));
+      start = end;
     }
-    return sections.map((lines) => lines.join("\n")).join("\n\n");
+    return sections.join("\n\n");
   });
 }
