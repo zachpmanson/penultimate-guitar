@@ -1,4 +1,12 @@
-import { TabType } from "@/models/models";
+import type { TabType } from "@/models/models";
+
+const folderOrder = new Intl.Collator(undefined, { sensitivity: "base", numeric: true });
+
+export function pickerFolders(names: string[]) {
+  const folders = new Set(names);
+  folders.delete("Favourites");
+  return ["Favourites", ...Array.from(folders).sort(folderOrder.compare)];
+}
 
 type SortableTab = { type: TabType; version: number };
 /**
