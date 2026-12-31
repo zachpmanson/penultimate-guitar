@@ -17,7 +17,7 @@ export default function Header() {
 
   const { user } = useUser();
   const { flatTabs } = useSavedTabs();
-  const allSaved = flatTabs.map((t) => t.taburl);
+  const shuffleTab = flatTabs.length ? flatTabs[Math.floor(Math.random() * flatTabs.length)] : undefined;
 
   return (
     <div className="no-print">
@@ -30,11 +30,11 @@ export default function Header() {
         <div className="flex gap-4 items-center">
           <div className="flex gap-2 items-center">
             <PlainButton
-              href={ROUTES.TAB(allSaved[Math.floor(Math.random() * allSaved.length)])}
-              disabled={allSaved.length === 0}
+              href={shuffleTab ? ROUTES.TAB(shuffleTab.taburl) : undefined}
+              disabled={!shuffleTab}
               className="flex items-center justify-center w-8 h-8"
               noPadding
-              title={allSaved.length === 0 ? "Save some tabs to shuffle!" : "Random saved tab"}
+              title={shuffleTab ? "Random saved tab" : "Save some tabs to shuffle!"}
             >
               <IconShuffle className="w-4 h-4" color={theme === "dark" ? "white" : "black"} />
             </PlainButton>

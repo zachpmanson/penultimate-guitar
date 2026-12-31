@@ -37,12 +37,13 @@ export default function PlainButton({
     (noPadding ? "" : "py-2 px-3 ") +
     className;
 
-  return href ? (
+  return href && !disabled ? (
     <Link href={href} className={clsname} prefetch={prefetch} title={title}>
       {children}
     </Link>
   ) : (
     <button
+      disabled={disabled}
       className={clsname}
       onContextMenu={onContextMenu}
       onClick={disabled ? undefined : onClick}
