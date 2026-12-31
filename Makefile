@@ -1,10 +1,13 @@
-.PHONY: dev build typecheck clean format deploy
+.PHONY: dev build test typecheck clean format deploy
 
 dev:
 	pnpm dev --turbo
 
 build:
 	pnpm build
+
+test:
+	node --experimental-strip-types --test tests/*.test.mjs
 
 typecheck:
 	tsc --noEmit

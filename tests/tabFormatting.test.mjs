@@ -32,17 +32,19 @@ test("a narrow screen never cuts a detected chord or treats neighbouring text as
   assert.equal(wrapTab("[tab]Play [ch]G[/ch] twice[/tab]", 80), "Play [ch]G[/ch] twice");
 });
 
-test("a wide non-tab line scrolls without affecting the width of aligned rows", () => {
-  const divider = "_".repeat(300);
-  const source = `${divider}\n[tab]abcdef\n123456[/tab]`;
-  assert.equal(
-    wrapTab(source, 30, () => 10),
-    `${divider}\nabc\n123\n\ndef\n456`
-  );
-  assert.equal(
-    wrapTab(source, 60, () => 10),
-    `${divider}\nabcdef\n123456`
-  );
+test("a long divider outside [tab] leaves the aligned rows and their breaks unchanged", () => {
+  const divider = "_".repeat(350);
+  const block = "[tab]abcdef\n123456[/tab]";
+  const measure = () => 10;
+
+  for (const [width, expected] of [
+    [30, "abc\n123\n\ndef\n456"],
+    [60, "abcdef\n123456"],
+  ]) {
+    const withoutDivider = wrapTab(block, width, measure);
+    assert.equal(withoutDivider, expected);
+    assert.equal(wrapTab(`${divider}\n${block}`, width, measure), `${divider}\n${withoutDivider}`);
+  }
 });
 
 test("the displayed chord width including badge padding can move the shared break", () => {
