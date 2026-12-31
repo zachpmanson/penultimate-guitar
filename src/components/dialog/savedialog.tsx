@@ -2,6 +2,7 @@ import useSavedTabs from "@/hooks/useSavedTabs";
 import { TabLinkDto } from "@/models/models";
 import { ChangeEvent, Dispatch, KeyboardEvent, KeyboardEventHandler, SetStateAction, useState } from "react";
 import { dedupe } from "@/utils/dedupe";
+import { pickerFolders } from "@/utils/sort";
 import DialogButton from "../buttons/dialogbutton";
 import BaseDialog from "../shared/basedialog";
 
@@ -29,7 +30,7 @@ export function FolderPicker({ tab, onClose, children }: FolderPickerProps) {
   const [addingNew, setAddingNew] = useState(false);
   const [newFolders, setNewFolders] = useState<string[]>([]);
   const [newFolder, setNewFolder] = useState("");
-  const folders = dedupe<string>(["Favourites", ...savedTabs.map((f) => f.name), ...newFolders]);
+  const folders = pickerFolders([...savedTabs.map((f) => f.name), ...newFolders]);
   // Single-tab edits start with its memberships. Imports only add to explicitly chosen folders.
   const currentFolders =
     selection ?? (tab ? savedTabs.filter((f) => f.tabs.some((t) => t.taburl === tab.taburl)).map((f) => f.name) : []);
@@ -60,8 +61,8 @@ export function FolderPicker({ tab, onClose, children }: FolderPickerProps) {
   return (
     <>
       <div className="flex flex-col max-h-[45vh] overflow-y-auto">
-        {folders.map((f, i) => (
-          <label key={i} className="w-full text-lg">
+        {folders.map((f) => (
+          <label key={f} className="w-full text-lg">
             <input
               type="checkbox"
               value={f}
